@@ -29,8 +29,9 @@
 // Always the newest version: publish.sh writes the publish time here and into version.txt. When the app opens
 // or comes back to the front and version.txt says there's a newer publish, it reloads onto it (once per version).
 (function () {
-  var BUILD = '20261231151604';
+  var BUILD = '20261231155717';
   if (BUILD.indexOf('__') === 0) return; // working copy, not a published one
+  if (/[?&](code|error)=/.test(location.search)) return; // just back from Spotify: let spotify.js finish first
   function check() {
     fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
       v = v.trim();
@@ -246,6 +247,9 @@ body.plain .ambient{opacity:0}
 .np-artist{font-size:13px;color:var(--ink-2);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .np-dev{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:#1ed760;margin-top:3px;white-space:nowrap}
 .np-dev svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2}
+.np-connect{display:inline-flex;align-items:center;gap:5px;margin-top:3px;height:22px;padding:0 10px 0 3px;border-radius:999px;background:#1ed760;color:#000;font-size:12px;font-weight:700;white-space:nowrap;align-self:flex-start}
+.np-connect svg{width:16px;height:16px;color:#000}
+.np-connect[hidden]{display:none}.np-dev[hidden]{display:none}
 .np-bar{height:4px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden}
 .np-bar i{display:block;height:100%;width:0;background:#fff;border-radius:2px}
 .np-row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}
@@ -862,8 +866,8 @@ body.onday .top{display:none}
   font-size:11px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 0 0 2px #000}
 .abadge[hidden]{display:none}
 </style>
-<link rel="stylesheet" href="food/food.css?v=20261231151604">
-<link rel="stylesheet" href="cleaning/cleaning.css?v=20261231151604">
+<link rel="stylesheet" href="food/food.css?v=20261231155717">
+<link rel="stylesheet" href="cleaning/cleaning.css?v=20261231155717">
 </head>
 <body class="onday">
 <div class="ambient" aria-hidden="true"><i class="a1"></i><i class="a2"></i></div>
@@ -1000,7 +1004,8 @@ body.onday .top{display:none}
                 <div class="np-text" id="npText">
                   <div class="np-title" id="npTitle"></div>
                   <div class="np-artist" id="npArtist"></div>
-                  <div class="np-dev"><svg><use href="#i-speaker"/></svg><span>Living room speaker</span></div>
+                  <div class="np-dev" id="npDev"><svg><use href="#i-speaker"/></svg><span id="npDevName">Living room speaker</span></div>
+                  <button class="np-connect press" id="npConnect" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7 9.6c3.4-1 7.2-.7 10 .9M7.6 12.7c2.8-.8 5.8-.5 8.2.8M8.3 15.6c2.2-.6 4.4-.4 6.3.6" fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round"/></svg>Connect Spotify</button>
                 </div>
                 <div>
                   <div class="np-bar"><i id="npBar"></i></div>
@@ -2126,6 +2131,21 @@ setInterval(() => {
 }, 500);
 paintTrack(); paintPlay();
 
+// Spotify: not connected → the speaker line becomes a Connect button; connected → it shows Spotify's own speaker
+const npConnect = document.getElementById('npConnect'), npDev = document.getElementById('npDev');
+npConnect.onclick = () => homeSpotify.connect();
+async function paintSpotify() {
+  const on = window.homeSpotify && homeSpotify.connected();
+  npConnect.hidden = on; npDev.hidden = !on;
+  if (!on) return;
+  try {
+    const p = await homeSpotify.api('me/player');
+    document.getElementById('npDevName').textContent = p && p.device ? p.device.name : 'Spotify connected';
+  } catch (e) { document.getElementById('npDevName').textContent = 'Spotify connected'; }
+}
+// shared/spotify.js loads after this script, so hook up once the page has loaded
+addEventListener('load', () => { if (window.homeSpotify) { homeSpotify.onChange(paintSpotify); homeSpotify.ready.then(paintSpotify); } });
+
 /* ================= tabs ================= */
 const tabs = [...document.querySelectorAll('.tab')], pill = document.getElementById('tabpill');
 function movePill(t, animate = true) {
@@ -2837,21 +2857,22 @@ addEventListener('resize', () => movePill(tabs.find(t => t.classList.contains('o
 setInterval(() => { if (viewKey !== todayKey() && diffDays(viewKey, todayKey()) === -1 && !document.querySelector('.todaychip.show')) goDay(0); }, 60000);
 })();
 </script>
-<script src="shared/config.js?v=20261231151604"></script>
-<script src="shared/db.js?v=20261231151604"></script>
-<script src="shared/demo.js?v=20261231151604"></script>
-<script src="shared/sync.js?v=20261231151604"></script>
-<script src="food/units.js?v=20261231151604"></script>
-<script src="food/food.js?v=20261231151604"></script>
-<script src="food/quickadd.js?v=20261231151604"></script>
-<script src="food/freezer.js?v=20261231151604"></script>
-<script src="food/recipes.js?v=20261231151604"></script>
-<script src="food/recipe-edit.js?v=20261231151604"></script>
-<script src="food/eaten.js?v=20261231151604"></script>
-<script src="food/pantry.js?v=20261231151604"></script>
-<script src="food/days.js?v=20261231151604"></script>
-<script src="food/settings.js?v=20261231151604"></script>
-<script src="food/analytics.js?v=20261231151604"></script>
-<script src="cleaning/cleaning.js?v=20261231151604"></script>
+<script src="shared/config.js?v=20261231155717"></script>
+<script src="shared/db.js?v=20261231155717"></script>
+<script src="shared/demo.js?v=20261231155717"></script>
+<script src="shared/sync.js?v=20261231155717"></script>
+<script src="shared/spotify.js?v=20261231155717"></script>
+<script src="food/units.js?v=20261231155717"></script>
+<script src="food/food.js?v=20261231155717"></script>
+<script src="food/quickadd.js?v=20261231155717"></script>
+<script src="food/freezer.js?v=20261231155717"></script>
+<script src="food/recipes.js?v=20261231155717"></script>
+<script src="food/recipe-edit.js?v=20261231155717"></script>
+<script src="food/eaten.js?v=20261231155717"></script>
+<script src="food/pantry.js?v=20261231155717"></script>
+<script src="food/days.js?v=20261231155717"></script>
+<script src="food/settings.js?v=20261231155717"></script>
+<script src="food/analytics.js?v=20261231155717"></script>
+<script src="cleaning/cleaning.js?v=20261231155717"></script>
 </body>
 </html>
