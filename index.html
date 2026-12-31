@@ -29,7 +29,7 @@
 // Always the newest version: publish.sh writes the publish time here and into version.txt. When the app opens
 // or comes back to the front and version.txt says there's a newer publish, it reloads onto it (once per version).
 (function () {
-  var BUILD = '20261231161655';
+  var BUILD = '20261231161952';
   if (BUILD.indexOf('__') === 0) return; // working copy, not a published one
   if (/[?&](code|error)=/.test(location.search)) return; // just back from Spotify: let spotify.js finish first
   function check() {
@@ -777,10 +777,12 @@ body.onday .top{display:none}
 .lg .ptools{gap:2px}.lg .swatch{width:22px;height:22px;margin:0 2px}
 /* music in the hero: title, speaker, bar and buttons */
 .hero .np{height:110px}.hero .np-artist{display:none}.hero .np-art{width:86px}
-/* artist and speaker share one line: artist in grey (shortened with … if long), then the speaker in green */
-.np-by{color:var(--ink-2);font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
-.np-by:empty{display:none}.np-by:not(:empty)::after{content:"·";margin:0 5px;color:var(--ink-4)}
-.np-dev svg,.np-dev #npDevName{flex:none}
+/* line 1: song title, with the speaker in green in the top-right corner; line 2: the artist (once Spotify is connected) */
+.np-top{display:flex;align-items:center;gap:10px;min-width:0}
+.np-top .np-title{flex:1;min-width:0}
+.np-top .np-dev{margin-top:0;flex:0 1 auto;max-width:48%;min-width:0}
+.np-dev #npDevName{overflow:hidden;text-overflow:ellipsis}.np-dev svg{flex:none}
+.hero .np.on .np-artist{display:block;margin-top:2px}
 
 /* ---------- routines: tiles in the hero, full list as picture cards in a panel ---------- */
 .hero .rtiles{flex:1;min-height:0;display:flex;flex-direction:column;padding:14px 16px 10px}
@@ -870,8 +872,8 @@ body.onday .top{display:none}
   font-size:11px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 0 0 2px #000}
 .abadge[hidden]{display:none}
 </style>
-<link rel="stylesheet" href="food/food.css?v=20261231161655">
-<link rel="stylesheet" href="cleaning/cleaning.css?v=20261231161655">
+<link rel="stylesheet" href="food/food.css?v=20261231161952">
+<link rel="stylesheet" href="cleaning/cleaning.css?v=20261231161952">
 </head>
 <body class="onday">
 <div class="ambient" aria-hidden="true"><i class="a1"></i><i class="a2"></i></div>
@@ -1006,9 +1008,9 @@ body.onday .top{display:none}
               <div class="np-art" id="npArt"></div>
               <div class="np-body">
                 <div class="np-text" id="npText">
-                  <div class="np-title" id="npTitle"></div>
+                  <div class="np-top"><div class="np-title" id="npTitle"></div>
+                    <div class="np-dev" id="npDev"><svg><use href="#i-speaker"/></svg><span id="npDevName">Living room speaker</span></div></div>
                   <div class="np-artist" id="npArtist"></div>
-                  <div class="np-dev" id="npDev"><span class="np-by" id="npBy"></span><svg><use href="#i-speaker"/></svg><span id="npDevName">Living room speaker</span></div>
                   <button class="np-connect press" id="npConnect" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7 9.6c3.4-1 7.2-.7 10 .9M7.6 12.7c2.8-.8 5.8-.5 8.2.8M8.3 15.6c2.2-.6 4.4-.4 6.3.6" fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round"/></svg>Connect Spotify</button>
                 </div>
                 <div>
@@ -2165,14 +2167,14 @@ function paintLive(dir = 0) {
     npEl('npArt').innerHTML = `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#26262c"/><path d="M42 34v28a7 7 0 1 1-4-6.3V38l22-5v23a7 7 0 1 1-4-6.3V39z" fill="rgba(255,255,255,.35)"/></svg>`;
     npEl('npWash').style.background = 'transparent'; lastArt = '';
     npEl('npTitle').textContent = 'Nothing playing';
-    npEl('npArtist').textContent = ''; npEl('npBy').textContent = '';
+    npEl('npArtist').textContent = '';
     npEl('npDevName').textContent = 'Press play to start';
     npEl('npBar').style.width = '0%'; npEl('npAt').textContent = '0:00'; npEl('npLeft').textContent = '-0:00';
     playing = false; paintPlay(); return;
   }
   if (t.art !== lastArt) { lastArt = t.art; npEl('npArt').innerHTML = t.art ? `<img src="${t.art}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">` : coverSvg(TRACKS[0]); if (t.art) artWash(t.art); }
   npEl('npTitle').textContent = t.title;
-  npEl('npArtist').textContent = t.artist; npEl('npBy').textContent = t.artist;
+  npEl('npArtist').textContent = t.artist;
   npEl('npDevName').textContent = t.device || 'Spotify';
   if (dir) spring(npText, 'x', 0, {from: dir * 16, damping: 1, response: 0.32, apply: v => { npText.style.transform = `translateX(${v}px)`; npText.style.opacity = 1 - Math.abs(v) / 20; }});
   if (playing !== t.playing) { playing = t.playing; paintPlay(); }
@@ -2238,7 +2240,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && is
 
 function paintSpotify() {
   const on = isLive();
-  npConnect.hidden = on; npDev.hidden = !on;
+  npConnect.hidden = on; npDev.hidden = !on; npDev.closest('.np').classList.toggle('on', on);
   if (on) pollSpotify();
   else { clearTimeout(liveTimer); live = null; lastArt = ''; ti = 0; paintTrack(); playing = true; paintPlay(); }
 }
@@ -2956,22 +2958,22 @@ addEventListener('resize', () => movePill(tabs.find(t => t.classList.contains('o
 setInterval(() => { if (viewKey !== todayKey() && diffDays(viewKey, todayKey()) === -1 && !document.querySelector('.todaychip.show')) goDay(0); }, 60000);
 })();
 </script>
-<script src="shared/config.js?v=20261231161655"></script>
-<script src="shared/db.js?v=20261231161655"></script>
-<script src="shared/demo.js?v=20261231161655"></script>
-<script src="shared/sync.js?v=20261231161655"></script>
-<script src="shared/spotify.js?v=20261231161655"></script>
-<script src="food/units.js?v=20261231161655"></script>
-<script src="food/food.js?v=20261231161655"></script>
-<script src="food/quickadd.js?v=20261231161655"></script>
-<script src="food/freezer.js?v=20261231161655"></script>
-<script src="food/recipes.js?v=20261231161655"></script>
-<script src="food/recipe-edit.js?v=20261231161655"></script>
-<script src="food/eaten.js?v=20261231161655"></script>
-<script src="food/pantry.js?v=20261231161655"></script>
-<script src="food/days.js?v=20261231161655"></script>
-<script src="food/settings.js?v=20261231161655"></script>
-<script src="food/analytics.js?v=20261231161655"></script>
-<script src="cleaning/cleaning.js?v=20261231161655"></script>
+<script src="shared/config.js?v=20261231161952"></script>
+<script src="shared/db.js?v=20261231161952"></script>
+<script src="shared/demo.js?v=20261231161952"></script>
+<script src="shared/sync.js?v=20261231161952"></script>
+<script src="shared/spotify.js?v=20261231161952"></script>
+<script src="food/units.js?v=20261231161952"></script>
+<script src="food/food.js?v=20261231161952"></script>
+<script src="food/quickadd.js?v=20261231161952"></script>
+<script src="food/freezer.js?v=20261231161952"></script>
+<script src="food/recipes.js?v=20261231161952"></script>
+<script src="food/recipe-edit.js?v=20261231161952"></script>
+<script src="food/eaten.js?v=20261231161952"></script>
+<script src="food/pantry.js?v=20261231161952"></script>
+<script src="food/days.js?v=20261231161952"></script>
+<script src="food/settings.js?v=20261231161952"></script>
+<script src="food/analytics.js?v=20261231161952"></script>
+<script src="cleaning/cleaning.js?v=20261231161952"></script>
 </body>
 </html>
