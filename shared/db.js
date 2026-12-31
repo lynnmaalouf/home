@@ -65,12 +65,25 @@
         <input class="fd-in" type="email" name="email" placeholder="Email" autocomplete="username" required>
         <input class="fd-in" type="password" name="pw" placeholder="Password" autocomplete="current-password" required>
         <div class="fd-err"></div><button class="fd-go">Sign in</button>
-        <button type="button" class="fd-later" style="height:40px;color:var(--ink-3);font-size:14.5px;font-weight:600">Later</button></form>`;
+        <button type="button" class="fd-forgot" style="height:36px;color:var(--cyan,#3fd0e8);font-size:14.5px;font-weight:600">Forgot password?</button>
+        <button type="button" class="fd-later" style="height:36px;color:var(--ink-3);font-size:14.5px;font-weight:600">Later</button></form>`;
     const close = () => { sheet.classList.remove('open'); scrim.classList.remove('on'); };
     scrim.onclick = close;
     scrim.classList.add('on'); sheet.classList.add('open');
     const f = sheet.querySelector('form');
     f.querySelector('.fd-later').onclick = close;
+    // Forgot password: Supabase emails a link back to this page, where the "New password" box opens
+    f.querySelector('.fd-forgot').onclick = async () => {
+      const err = f.querySelector('.fd-err'), email = f.email.value.trim();
+      if (!email) { err.style.color = ''; err.textContent = 'Type your email first, then tap Forgot password.'; f.email.focus(); return; }
+      err.style.color = 'rgba(245,245,247,.75)'; err.textContent = 'Sending…';
+      try {
+        const back = encodeURIComponent(location.origin + location.pathname);
+        const r = await fetch(`${cfg.url}/auth/v1/recover?redirect_to=${back}`, { method: 'POST', headers: { apikey: cfg.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+        if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.msg || j.error_description || j.message || 'Could not send it'); }
+        err.textContent = 'Check your email and open the link. Choose a new password there, then sign in here with it.';
+      } catch (x) { err.style.color = ''; err.textContent = x.message; }
+    };
     f.addEventListener('submit', async e => {
       e.preventDefault(); const btn = f.querySelector('.fd-go'), err = f.querySelector('.fd-err');
       btn.disabled = true; err.textContent = '';
