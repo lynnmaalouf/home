@@ -29,7 +29,7 @@
 // Always the newest version: publish.sh writes the publish time here and into version.txt. When the app opens
 // or comes back to the front and version.txt says there's a newer publish, it reloads onto it (once per version).
 (function () {
-  var BUILD = '20261231161952';
+  var BUILD = '20261231172938';
   if (BUILD.indexOf('__') === 0) return; // working copy, not a published one
   if (/[?&](code|error)=/.test(location.search)) return; // just back from Spotify: let spotify.js finish first
   function check() {
@@ -872,8 +872,8 @@ body.onday .top{display:none}
   font-size:11px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 0 0 2px #000}
 .abadge[hidden]{display:none}
 </style>
-<link rel="stylesheet" href="food/food.css?v=20261231161952">
-<link rel="stylesheet" href="cleaning/cleaning.css?v=20261231161952">
+<link rel="stylesheet" href="food/food.css?v=20261231172938">
+<link rel="stylesheet" href="cleaning/cleaning.css?v=20261231172938">
 </head>
 <body class="onday">
 <div class="ambient" aria-hidden="true"><i class="a1"></i><i class="a2"></i></div>
@@ -1629,7 +1629,14 @@ document.getElementById('wSwitch').onclick = () => {
   crossfade(document.querySelector('.wk'), () => renderWorkout());
 };
 
-/* ================= health rings (sample numbers until Apple Health is linked) ================= */
+/* ================= health rings (Apple Health, sent by the iPhone Shortcut) ================= */
+// The Shortcut runs when WhatsApp opens and sends raw Health data to the account (home_state 'home-health-v1',
+// through the database function health_in). Nothing personal lives in this code: the page only does the maths.
+//   sleep:   lines "Stage|start|end" for the last 7 days (Core, Deep, REM, Awake, Asleep…)
+//   steps:   today's total from Health (watch + phone, Health already avoids counting twice)
+//   periods: lines of period days logged in the last ~60 days
+//   sent_at: when the phone sent it
+// Signed out the rings show samples; signed in with nothing recent they show a dash, never a guess.
 const RS = 88, SW = 8, RR = (RS - SW) / 2 - 1, RC = 2 * Math.PI * RR;
 // an arc along the ring: start + length in px of circumference, from 12 o'clock, round caps included
 const arc = (start, len, color, op = 1) => len < 1 ? '' :
@@ -1638,43 +1645,138 @@ const track = (color = '#fff', op = .12) => `<circle cx="${RS/2}" cy="${RS/2}" r
 const dot = (pos, r, color, op = 1) => { const a = pos / RC * 2 * Math.PI; return `<circle cx="${(RS/2 + RR * Math.cos(a)).toFixed(2)}" cy="${(RS/2 + RR * Math.sin(a)).toFixed(2)}" r="${r}" fill="${color}" fill-opacity="${op}"/>`; };
 const ringSvg = inner => `<svg viewBox="0 0 ${RS} ${RS}" style="transform:rotate(-90deg)">${inner}</svg>`;
 
+const HEALTH_LS = 'home-health'; // this device's copy of the last data, so the rings show at once on open
+let health = null; // null = sample mode (signed out); {} = signed in but nothing sent yet
+try { health = JSON.parse(localStorage.getItem(HEALTH_LS) || 'null'); } catch (e) { health = null; }
+const hLines = t => (Array.isArray(t) ? t : String(t || '').split(/\n|;/)).map(s => String(s).trim()).filter(Boolean);
+const hTime = s => { const t = Date.parse(String(s || '').trim()); return isNaN(t) ? null : t; };
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const H = 3600000;
+
+// Sleep: group the watch's pieces into nights, then score the latest one
+const ASLEEP = /^(core|deep|rem|asleep|light)/i, AWAKE = /^awake/i;
+function sleepNights(h) {
+  const segs = hLines(h && h.sleep).map(l => { const [v, s, e] = l.split('|'); return {v: (v || '').trim(), s: hTime(s), e: hTime(e)}; })
+    .filter(x => x.s && x.e && x.e > x.s && (ASLEEP.test(x.v) || AWAKE.test(x.v))).sort((a, b) => a.s - b.s);
+  const groups = [];
+  for (const x of segs) { // pieces less than 3 hours apart belong to the same night
+    const g = groups[groups.length - 1];
+    if (g && x.s - g.e < 3 * H) { g.segs.push(x); g.e = Math.max(g.e, x.e); } else groups.push({e: x.e, segs: [x]});
+  }
+  return groups.map(g => {
+    const sl = g.segs.filter(x => ASLEEP.test(x.v));
+    if (!sl.length) return null;
+    let mins = 0, runS = 0, runE = 0; // add up time asleep without counting overlaps twice (phone + watch)
+    for (const x of sl) { if (x.s > runE) { mins += runE - runS; runS = x.s; runE = x.e; } else runE = Math.max(runE, x.e); }
+    mins = (mins + runE - runS) / 60000;
+    const start = sl[0].s, end = Math.max(...sl.map(x => x.e));
+    const wakes = g.segs.filter(x => AWAKE.test(x.v) && x.s > start && x.e < end && x.e - x.s >= 60000).length;
+    return {start, end, mins, wakes};
+  }).filter(n => n && n.mins >= 120); // shorter = a nap, not a night
+}
+// minutes on a clock that runs from noon to noon, so 23:30 and 00:30 sit an hour apart
+const bedClock = t => { const d = new Date(t); const m = d.getHours() * 60 + d.getMinutes(); return m < 720 ? m + 1440 : m; };
+function sleepScore(h) {
+  const nights = sleepNights(h), last = nights[nights.length - 1];
+  if (!last || Date.now() - last.end > 20 * H) return null; // nothing from last night
+  const dur = 50 * clamp01((last.mins - 240) / (450 - 240));             // 4 h = 0, 7½ h or more = full
+  const prev = nights.slice(0, -1).slice(-7).map(n => bedClock(n.start)).sort((a, b) => a - b);
+  const usual = prev.length ? prev[Math.floor(prev.length / 2)] : bedClock(last.start);
+  const bed = 30 * clamp01(1 - (Math.abs(bedClock(last.start) - usual) - 30) / 90); // within 30 min of usual = full, 2 h off = 0
+  const intr = 20 * clamp01(1 - Math.max(0, last.wakes - 2) * 0.15);    // up to 2 wake-ups free, then a bit less each
+  return {v: [dur, bed, intr].map(Math.round), mins: last.mins, wakes: last.wakes};
+}
 // Sleep score, watch-style: a thick ring in three pieces sized by what each part is worth
 // (duration 50 · bedtime 30 · interruptions 20), each piece filled by how well it went
 function drawSleep() {
-  const parts = [{v: 44, max: 50, col: '#64d2ff'}, {v: 24, max: 30, col: '#3e6bff'}, {v: 16, max: 20, col: '#ff9f43'}];
+  const s = health ? sleepScore(health) : {v: [44, 24, 16]};
+  const parts = [{max: 50, col: '#64d2ff'}, {max: 30, col: '#3e6bff'}, {max: 20, col: '#ff9f43'}];
   const T = 14, r = (RS - T) / 2, C = 2 * Math.PI * r, space = 4; // visible space between pieces
   const seg = (start, len, col, op) => len <= T ? '' : `<circle cx="${RS/2}" cy="${RS/2}" r="${r}" fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="${T}" stroke-linecap="round" stroke-dasharray="${len - T} ${C}" stroke-dashoffset="${-(start + T/2)}"/>`;
   let at = space / 2, out = '';
-  parts.forEach(p => { const len = (C - parts.length * space) * p.max / 100; out += seg(at, len, p.col, .22) + seg(at, len * p.v / p.max, p.col, 1); at += len + space; });
-  const score = parts.reduce((a, p) => a + p.v, 0);
-  document.getElementById('ringSleep').innerHTML = ringSvg(out) +
-    `<div class="hin"><svg style="color:#64d2ff"><use href="#i-moon"/></svg><div class="hnum">${score}</div></div>`;
+  parts.forEach((p, i) => { const len = (C - parts.length * space) * p.max / 100; out += seg(at, len, p.col, .22) + (s ? seg(at, len * s.v[i] / p.max, p.col, 1) : ''); at += len + space; });
+  const score = s ? s.v.reduce((a, b) => a + b, 0) : null;
+  const el = document.getElementById('ringSleep');
+  el.setAttribute('aria-label', s ? `Sleep score ${score}` : 'No sleep from last night yet');
+  el.innerHTML = ringSvg(out) + `<div class="hin"><svg style="color:#64d2ff"><use href="#i-moon"/></svg><div class="hnum">${s ? score : '–'}</div></div>`;
+}
+
+// Steps: today's total, only if the phone sent it today
+function stepsToday(h) {
+  if (!h || h.steps == null || h.steps === '') return null;
+  const at = hTime(h.sent_at) || hTime(h.received_at);
+  if (!at || keyOf(new Date(at)) !== keyOf(new Date())) return null;
+  const n = parseFloat(String(h.steps).replace(/[^\d.]/g, ''));
+  return isNaN(n) ? null : Math.round(n);
 }
 // Steps, pedometer-style: one ring that closes at 10,000, the number in the middle
 function drawSteps() {
-  const steps = 6240, goal = 10000, col = '#2fd5b0';
-  document.getElementById('ringSteps').innerHTML = ringSvg(track(col, .2) + arc(0, RC * Math.min(1, steps / goal), col)) +
-    `<div class="hin"><svg style="color:${col}"><use href="#i-steps"/></svg><div class="hnum sm">${steps.toLocaleString('en-US')}</div></div>`;
+  const steps = health ? stepsToday(health) : 6240, goal = 10000, col = '#2fd5b0';
+  const el = document.getElementById('ringSteps');
+  el.setAttribute('aria-label', steps == null ? 'No steps yet today' : `${steps.toLocaleString('en-US')} steps of ${goal.toLocaleString('en-US')}`);
+  el.innerHTML = ringSvg(track(col, .2) + (steps ? arc(0, RC * Math.min(1, steps / goal), col) : '')) +
+    `<div class="hin"><svg style="color:${col}"><use href="#i-steps"/></svg><div class="hnum sm">${steps == null ? '–' : steps.toLocaleString('en-US')}</div></div>`;
 }
-// Cycle: a dot for every day, today is the big white one; phase shown as its first letter (M F O L, none repeat)
-const PHASES = [
-  {name: 'Menstrual',  letter: 'M', from: 1,  to: 5,  col: '#ff6b8a'},
-  {name: 'Follicular', letter: 'F', from: 6,  to: 13, col: '#ff9ec4'},
-  {name: 'Ovulation',  letter: 'O', from: 14, to: 16, col: '#ffd36b'},
-  {name: 'Luteal',     letter: 'L', from: 17, to: 28, col: '#b79cff'},
-];
-const CYCLE_LEN = 28, cycleDay = 12; // sample until the period app is linked
+
+// Cycle: logged period days → today's cycle day and phases.
+// Logged days less than 4 days apart are one period; its first day is day 1.
+// Only the start logged → the period is taken as about a week. Cycle length = her average when there are two or more periods, else 28.
+const PHASE_COL = {M: '#ff6b8a', F: '#ff9ec4', O: '#ffd36b', L: '#b79cff'};
+function phasesFor(len, bleed) {
+  const ov = len - 14; bleed = Math.min(bleed, ov - 3);
+  return [
+    {name: 'Menstrual',  letter: 'M', from: 1,          to: bleed,  col: PHASE_COL.M},
+    {name: 'Follicular', letter: 'F', from: bleed + 1,  to: ov - 2, col: PHASE_COL.F},
+    {name: 'Ovulation',  letter: 'O', from: ov - 1,     to: ov + 1, col: PHASE_COL.O},
+    {name: 'Luteal',     letter: 'L', from: ov + 2,     to: len,    col: PHASE_COL.L},
+  ];
+}
+function cycleInfo(h) {
+  const days = [...new Set(hLines(h && h.periods).map(l => { const t = hTime(l.split('|')[0]); return t ? keyOf(new Date(t)) : null; }).filter(Boolean))].sort();
+  if (!days.length) return null;
+  const periods = [];
+  for (const d of days) { const p = periods[periods.length - 1]; if (p && diffDays(d, p.end) <= 3) p.end = d; else periods.push({start: d, end: d}); }
+  const last = periods[periods.length - 1], day = diffDays(todayKey(), last.start) + 1;
+  const gaps = periods.slice(1).map((p, i) => diffDays(p.start, periods[i].start)).filter(g => g >= 20 && g <= 45);
+  const avg = gaps.length ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : 28;
+  if (day < 1 || day > avg + 14) return null; // too long since the last logged period: show nothing rather than guess
+  const bleed = last.end > last.start ? diffDays(last.end, last.start) + 1 : 7;
+  const len = Math.max(avg, day); // a late period stretches the luteal phase
+  return {day, len, phases: phasesFor(len, bleed)};
+}
+// a dot for every day, today is the big white one; phase shown as its first letter (M F O L, none repeat)
 function drawCycle() {
-  const ph = PHASES.find(p => cycleDay >= p.from && cycleDay <= p.to);
+  const c = health ? cycleInfo(health) : {day: 12, len: 28, phases: phasesFor(28, 5)};
+  const len = c ? c.len : 28, phases = c ? c.phases : phasesFor(28, 5);
   let out = '';
-  for (let d = 1; d <= CYCLE_LEN; d++) {
-    const p = PHASES.find(x => d >= x.from && d <= x.to), pos = RC * (d - .5) / CYCLE_LEN;
-    out += d === cycleDay ? dot(pos, 5, '#fff') : dot(pos, 2.8, p.col, d < cycleDay ? 1 : .3);
+  for (let d = 1; d <= len; d++) {
+    const p = phases.find(x => d >= x.from && d <= x.to) || phases[3], pos = RC * (d - .5) / len;
+    out += c && d === c.day ? dot(pos, 5, '#fff') : dot(pos, 2.8, c ? p.col : '#fff', c ? (d < c.day ? 1 : .3) : .18);
   }
+  const ph = c && phases.find(p => c.day >= p.from && c.day <= p.to);
   const el = document.getElementById('ringCycle');
-  el.setAttribute('aria-label', `Cycle day ${cycleDay}, ${ph.name.toLowerCase()} phase`);
-  el.innerHTML = ringSvg(out) + `<div class="hin"><div class="hletter" style="color:${ph.col}">${ph.letter}</div><div class="hnum">${cycleDay}</div></div>`;
+  el.setAttribute('aria-label', c ? `Cycle day ${c.day}, ${ph.name.toLowerCase()} phase` : 'No recent period logged');
+  el.innerHTML = ringSvg(out) + (c ? `<div class="hin"><div class="hletter" style="color:${ph.col}">${ph.letter}</div><div class="hnum">${c.day}</div></div>`
+    : `<div class="hin"><div class="hnum">–</div></div>`);
 }
+function drawHealth() { drawSleep(); drawSteps(); drawCycle(); }
+
+// fetch the latest from the account: on open, when the app comes back to the front, and every 5 minutes
+async function pullHealth() {
+  if (!window.homeDB || !homeDB.isReal()) return;
+  try {
+    const rows = await homeDB.get('home_state?select=data&key=eq.home-health-v1');
+    health = rows && rows[0] ? rows[0].data : {};
+    localStorage.setItem(HEALTH_LS, JSON.stringify(health));
+  } catch (e) { /* offline: keep what's shown */ }
+  drawHealth();
+}
+addEventListener('load', () => {
+  setTimeout(pullHealth, 600);
+  if (window.homeDB) homeDB.onChange(on => { if (on) pullHealth(); else { health = null; localStorage.removeItem(HEALTH_LS); drawHealth(); } });
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pullHealth(); });
+setInterval(() => { pullHealth(); drawHealth(); }, 5 * 60000);
 
 /* ================= weather (the account's place, live from Open-Meteo) ================= */
 const iconFor = c => c === 0 ? 'w-sun' : c <= 2 ? 'w-part' : c === 3 ? 'w-cloud' : c <= 48 ? 'w-fog' : c <= 67 || (c >= 80 && c <= 82) ? 'w-rain' : c <= 77 || c === 85 || c === 86 ? 'w-snow' : 'w-storm';
@@ -2948,7 +3050,7 @@ document.addEventListener('pointerdown', e => {
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeItem(); closeHist(); } });
 
 /* ================= go ================= */
-drawSleep(); drawSteps(); drawCycle();
+drawHealth();
 renderDate(); renderRoutines(); renderWorkout(); renderWeek(); renderRems(); renderTodo(); renderPlants(); renderDateNight();
 // past 4am the to-do page rolls over: unfinished Today items stay, marked "From yesterday"
 setInterval(() => { if (todoDay !== todayKey()) { renderTodo(); renderRems(); renderPlants(); renderDateNight(); } }, 60000);
@@ -2958,22 +3060,22 @@ addEventListener('resize', () => movePill(tabs.find(t => t.classList.contains('o
 setInterval(() => { if (viewKey !== todayKey() && diffDays(viewKey, todayKey()) === -1 && !document.querySelector('.todaychip.show')) goDay(0); }, 60000);
 })();
 </script>
-<script src="shared/config.js?v=20261231161952"></script>
-<script src="shared/db.js?v=20261231161952"></script>
-<script src="shared/demo.js?v=20261231161952"></script>
-<script src="shared/sync.js?v=20261231161952"></script>
-<script src="shared/spotify.js?v=20261231161952"></script>
-<script src="food/units.js?v=20261231161952"></script>
-<script src="food/food.js?v=20261231161952"></script>
-<script src="food/quickadd.js?v=20261231161952"></script>
-<script src="food/freezer.js?v=20261231161952"></script>
-<script src="food/recipes.js?v=20261231161952"></script>
-<script src="food/recipe-edit.js?v=20261231161952"></script>
-<script src="food/eaten.js?v=20261231161952"></script>
-<script src="food/pantry.js?v=20261231161952"></script>
-<script src="food/days.js?v=20261231161952"></script>
-<script src="food/settings.js?v=20261231161952"></script>
-<script src="food/analytics.js?v=20261231161952"></script>
-<script src="cleaning/cleaning.js?v=20261231161952"></script>
+<script src="shared/config.js?v=20261231172938"></script>
+<script src="shared/db.js?v=20261231172938"></script>
+<script src="shared/demo.js?v=20261231172938"></script>
+<script src="shared/sync.js?v=20261231172938"></script>
+<script src="shared/spotify.js?v=20261231172938"></script>
+<script src="food/units.js?v=20261231172938"></script>
+<script src="food/food.js?v=20261231172938"></script>
+<script src="food/quickadd.js?v=20261231172938"></script>
+<script src="food/freezer.js?v=20261231172938"></script>
+<script src="food/recipes.js?v=20261231172938"></script>
+<script src="food/recipe-edit.js?v=20261231172938"></script>
+<script src="food/eaten.js?v=20261231172938"></script>
+<script src="food/pantry.js?v=20261231172938"></script>
+<script src="food/days.js?v=20261231172938"></script>
+<script src="food/settings.js?v=20261231172938"></script>
+<script src="food/analytics.js?v=20261231172938"></script>
+<script src="cleaning/cleaning.js?v=20261231172938"></script>
 </body>
 </html>
