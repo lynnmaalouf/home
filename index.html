@@ -1182,7 +1182,7 @@ function routinesFor(k) {
 }
 // glossy pictures: a routine can name its own (img), otherwise its icon picks a matching object
 const ICON_IMG = {sunrise: 'sunscreen', drop: 'droplet', tube: 'tube-mint', capsule: 'capsule-amber', tablet: 'tablet-red', sun: 'softgel-gold',
-  scoop: 'scoop', foam: 'foam-can', mask: 'led-mask', sparkle: 'reset', tooth: 'floss', bottle: 'pump-blue'};
+  scoop: 'scoop', foam: 'foam-can', mask: 'led-mask', sparkle: 'reset-sparkle', tooth: 'floss', bottle: 'pump-blue'};
 const imgOf = r => r.img ? r.img : ICON_IMG[r.icon] ? `img/icons/${ICON_IMG[r.icon]}.png` : null;
 const SUB_IMG = [['nail', 'clipper'], ['tongue', 'tongue-scraper'], ['ear', 'cotton-bud'], ['shav', 'razor'], ['scrub', 'sponge'], ['pierc', 'hoop']];
 const subImg = (sid, label) => { const m = SUB_IMG.find(([w]) => (sid + ' ' + label).toLowerCase().includes(w)); return m ? `img/icons/${m[1]}.png` : null; };
