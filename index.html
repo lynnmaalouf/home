@@ -2156,7 +2156,12 @@ function say(msg, onUndo) {
   tt = setTimeout(hideToast, onUndo ? 4000 : 1600);
 }
 document.getElementById('analyticsBtn').onclick = () => say('Analytics comes later');
-document.getElementById('settingsBtn').onclick = () => say('Settings comes later');
+// Settings: signed out it opens the sign-in; signed in it opens Food's settings (sign out lives there)
+document.getElementById('settingsBtn').onclick = () => {
+  if (!homeDB.isReal()) return homeDB.signInSheet();
+  document.querySelector('.tab[data-tab="food"]').click();
+  setTimeout(() => window.foodApp && foodApp.showPane('settings'), 50);
+};
 
 /* ================= long-term reminders (Day page, sample until real ones are filled in) ================= */
 // Shows only what's due. Tap to tick it off: it folds away and comes back when its interval comes round again.
