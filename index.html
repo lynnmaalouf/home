@@ -1,0 +1,2525 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<title>Home</title>
+<style>
+:root{
+  --bg:#000;
+  --ink:#f5f5f7;
+  --ink-2:rgba(245,245,247,.72);
+  --ink-3:rgba(245,245,247,.58);
+  --ink-4:rgba(245,245,247,.46);
+  --glass:rgba(255,255,255,.055);
+  --glass-strong:rgba(255,255,255,.09);
+  --glass-edge:rgba(255,255,255,.09);
+  --glass-hi:rgba(255,255,255,.14);
+  --blue:#3d8bff;
+  --cyan:#3fd0e8;
+  --teal:#2fd5b0;
+  --mint:#7cf2c6;
+  --amber:#ffc46b;
+  --rose:#ff8aa8;
+  --done:#2fd5b0;
+  --r-xl:28px; --r-in:14px; --r-lg:22px; --r-md:16px; --r-sm:12px;
+  --gap:16px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--ink)}
+body{
+  font:400 15px/1.4 system-ui,-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",sans-serif;
+  -webkit-font-smoothing:antialiased;overflow:hidden;
+  user-select:none;-webkit-user-select:none;touch-action:manipulation;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+
+/* ambient light behind the glass: blue top-right, a soft pink glow bottom-left (was mint) */
+.ambient{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;transition:opacity .5s}
+/* the To-do page sits on plain black: the glow fades out there */
+body.plain .ambient{opacity:0}
+.ambient i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55}
+.ambient .a1{width:620px;height:620px;left:-160px;bottom:-220px;background:radial-gradient(circle,#ff7eb6 0%,transparent 65%);opacity:.24}
+.ambient .a2{width:720px;height:560px;right:-180px;top:-200px;background:radial-gradient(circle,#2563ff 0%,transparent 65%);opacity:.38}
+
+.app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top) + 20px) 28px calc(env(safe-area-inset-bottom) + 24px)}
+
+/* ---------- glass material ---------- */
+.glass{
+  background:var(--glass);
+  -webkit-backdrop-filter:blur(30px) saturate(160%);backdrop-filter:blur(30px) saturate(160%);
+  border:1px solid var(--glass-edge);
+  box-shadow:inset 0 1px 0 var(--glass-hi), 0 20px 40px -24px rgba(0,0,0,.7);
+  border-radius:var(--r-xl);
+}
+.chip{background:var(--glass-strong);border:1px solid var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-hi)}
+
+/* ---------- top bar ---------- */
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px;margin-bottom:22px}
+.dateblock{display:flex;align-items:center;gap:14px;min-width:0}
+.dayname{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.05}
+.datesub{white-space:nowrap;font-size:15px;color:var(--ink-3);font-weight:500;letter-spacing:-.005em;margin-top:3px}
+.arrows{display:flex;gap:8px;margin-left:6px}
+.iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2)}
+.iconbtn svg{width:20px;height:20px}
+.iconbtn[disabled]{opacity:.3;pointer-events:none}
+.todaychip{white-space:nowrap;height:32px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600;color:var(--cyan);display:none;align-items:center}
+.todaychip.show{display:inline-flex}
+
+.tabs{position:relative;display:flex;padding:5px;border-radius:999px}
+.tab{position:relative;z-index:1;height:40px;padding:0 22px;border-radius:999px;font-size:15px;font-weight:600;color:var(--ink-3);letter-spacing:-.01em;transition:color .25s}
+.tab.on{color:var(--ink)}
+.tabpill{position:absolute;z-index:0;top:5px;left:0;height:40px;border-radius:999px;background:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+
+.actions{display:flex;justify-content:flex-end;gap:10px}
+.actions .iconbtn{position:relative}
+.dot{position:absolute;top:10px;right:11px;width:8px;height:8px;border-radius:50%;background:var(--rose);box-shadow:0 0 0 2px #111}
+
+/* ---------- layout ---------- */
+.main{flex:1;min-height:0;position:relative}
+.view{position:absolute;inset:0}
+.day{display:grid;grid-template-columns:420px 1fr;gap:var(--gap);height:100%;touch-action:pan-y}
+.right{display:grid;grid-template-rows:auto auto minmax(0,1fr) minmax(0,1fr);gap:var(--gap);min-height:0}
+.row4{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:var(--gap);min-height:0}
+.row4.solo{grid-template-columns:minmax(0,1fr)} /* no date night planned: plants get the whole row */
+.row2{display:grid;grid-template-columns:260px 1fr;gap:var(--gap)}
+
+.card{padding:20px 22px;min-width:0}
+.cardhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px}
+.label{font-size:13px;font-weight:600;color:var(--ink-3);letter-spacing:.02em;text-transform:uppercase}
+.sample{font-size:11px;font-weight:600;color:var(--ink-4);letter-spacing:.04em;text-transform:uppercase;border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:2px 8px}
+
+/* ---------- routines ---------- */
+.routines{display:flex;flex-direction:column;min-height:0;padding:22px 18px 0}
+.routines .cardhead{padding:0 6px}
+.rtitle{font-size:22px;font-weight:700;letter-spacing:-.018em}
+.rcount{font-size:14px;color:var(--ink-3);font-weight:500;margin-top:2px}
+.batch{height:36px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--ink);
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.14);
+  -webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.batch[hidden]{display:none}
+/* the iPad's own scrolling (momentum + bounce); the list runs to the card's edge and fades out there instead of stopping on a hard line */
+.rlist{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:2px 4px 18px;margin:0 -2px;scrollbar-width:none;touch-action:pan-y}
+.rlist.more{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 56px),transparent)}
+.routines{overflow:hidden}
+.rlist::-webkit-scrollbar{display:none}
+.rwrap{overflow:hidden}
+.rwrap>.ritem{margin-bottom:10px}
+.ritem{display:flex;align-items:center;gap:14px;width:100%;text-align:left;min-height:68px;padding:12px 16px 12px 14px;border-radius:var(--r-lg);
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+  transform-origin:50% 50%;will-change:transform}
+.check{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.28);display:grid;place-items:center;transition:background .22s,border-color .22s}
+.check svg{width:16px;height:16px;stroke:#04211a;stroke-width:3;fill:none;stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .28s cubic-bezier(.2,.8,.2,1) .04s}
+.ritem.ticked .check{background:var(--done);border-color:var(--done)}
+.ritem.ticked .check svg{stroke-dashoffset:0}
+.ritem.ticked .rname{color:var(--ink-2)}
+.rtext{flex:1;min-width:0}
+.rname{font-size:17px;font-weight:600;letter-spacing:-.012em;line-height:1.25;transition:color .2s}
+.rdetail{font-size:13.5px;color:var(--ink-3);margin-top:2px;letter-spacing:0}
+.ricon{flex:none;width:22px;height:22px;color:var(--ink-3)}
+.ricon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7}
+.ritem.ticked .ricon{color:var(--ink-4)}
+.rwhen{flex:none;font-size:12px;font-weight:600;color:var(--ink-4);letter-spacing:.04em}
+.ritem.bonus .rname::after{content:"optional";margin-left:8px;font-size:11px;font-weight:600;color:var(--ink-4);letter-spacing:.03em;text-transform:uppercase}
+.ritem.carry .rdetail{color:var(--amber)}
+/* routine with mini tasks */
+.rgroup{border-radius:var(--r-lg);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);margin-bottom:10px;transform-origin:50% 0;transition:background .3s}
+.rgroup.open{background:rgba(255,255,255,.085)}
+.rgroup .ritem{background:none;border:0;box-shadow:none;margin:0}
+.rgroup.carry .rdetail{color:var(--amber)}
+.check.prog{border:0;position:relative}
+.check.prog svg{width:30px;height:30px;stroke:var(--done);stroke-width:2.6;stroke-dasharray:81.7;transform:rotate(-90deg);transition:stroke-dashoffset .45s cubic-bezier(.2,.8,.2,1);fill:none}
+.check.prog::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,255,255,.28)}
+.rhead.ticked .check.prog::before{background:var(--done);border-color:var(--done)}
+.chev{flex:none;color:var(--ink-4);display:grid;place-items:center}
+.chev svg{width:16px;height:16px;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.rgroup.open .chev svg{transform:rotate(90deg)}
+.subs{height:0;overflow:hidden}
+.subsin{padding:0 12px 10px 58px}
+.subwrap{overflow:hidden}
+.sub{display:flex;align-items:center;gap:12px;width:100%;height:46px;padding:0 10px;border-radius:14px;font-size:15.5px;font-weight:500;text-align:left;color:var(--ink)}
+.sub:active{background:rgba(255,255,255,.06)}
+.check.sm{width:24px;height:24px}
+.check.sm svg{width:13px;height:13px}
+.sub.ticked .check{background:var(--done);border-color:var(--done)}
+.sub.ticked .check svg{stroke-dashoffset:0}
+.sub.ticked span:last-child{color:var(--ink-3)}
+
+.donebar{padding:0 6px 10px}
+.donetoggle{display:flex;align-items:center;gap:8px;height:40px;font-size:14px;font-weight:600;color:var(--ink-3)}
+.donetoggle svg{width:14px;height:14px;transition:transform .3s}
+.donetoggle[aria-expanded=true] svg{transform:rotate(90deg)}
+.donelist{overflow:hidden;height:0}
+.doneitem{display:flex;align-items:center;gap:12px;width:100%;height:44px;padding:0 6px;font-size:15px;color:var(--ink-3);text-align:left}
+.doneitem .mini{width:20px;height:20px;border-radius:50%;background:rgba(47,213,176,.25);display:grid;place-items:center}
+.doneitem .mini svg{width:11px;height:11px;stroke:var(--done);stroke-width:3;fill:none}
+.doneitem .undo{margin-left:auto;font-size:13px;color:var(--ink-4)}
+
+.alldone{display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;height:100%;gap:12px;padding-bottom:30px}
+.alldone.show{display:flex}
+.alldone .orb{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(135deg,#3d8bff 0%,#1fb6d6 55%,#2fd5b0 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.alldone .orb svg{width:38px;height:38px;stroke:#04211a;stroke-width:3;fill:none}
+.alldone h2{font-size:24px;font-weight:700;letter-spacing:-.02em}
+.alldone p{font-size:15px;color:var(--ink-3)}
+
+/* ---------- health rings (just the ring, number inside) ---------- */
+.row1{display:grid;grid-template-columns:auto auto 1fr;gap:var(--gap)}
+.rings{display:flex;align-items:center;gap:26px;padding:16px 26px}
+.hring{position:relative;width:88px;height:88px;flex:none;border-radius:50%}
+.hring svg{position:absolute;inset:0;width:88px;height:88px}
+.hin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.hin svg{position:static;width:13px;height:13px}
+.hnum{font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.hnum.sm{font-size:19px}
+.hletter{font-size:13px;font-weight:800;line-height:13px;letter-spacing:.02em}
+.hword{font-size:10.5px;font-weight:600;letter-spacing:0;margin-top:2px}
+
+/* ---------- workout ---------- */
+.activity{position:relative;padding-right:34px}
+#wBtn .wfig{width:18px;height:18px;fill:none;stroke:#7fb2ff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;margin-bottom:1px}
+#wBtn.logged .wfig{stroke:#fff}
+.hnum.wn{font-size:17px;letter-spacing:-.02em}
+.wswitch{position:absolute;z-index:2;top:10px;right:10px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--ink-3)}
+.wswitch svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2}
+.wswitch:active{color:var(--ink)}
+/* invisible padding so small buttons are still 44px to the finger (Apple's minimum) */
+.np-ctl button{position:relative}
+.np-ctl button::after,.wswitch::after{content:"";position:absolute;inset:-7px;border-radius:50%}
+.np-ctl .np-play::after{inset:-3px}
+#wRing{position:absolute;inset:0;display:block}
+
+/* ---------- now playing (Spotify, sample until connected) ---------- */
+.np{position:relative;display:flex;gap:12px;align-items:stretch;padding:14px;overflow:hidden;min-width:0}
+.np-wash{position:absolute;inset:0;opacity:.28;transition:background .5s;pointer-events:none}
+.np>*{position:relative}
+.np-art{flex:none;width:84px;aspect-ratio:1;border-radius:14px;box-shadow:0 10px 24px -10px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.25);overflow:hidden}
+.np-art svg{width:100%;height:100%;display:block}
+.np-body{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+.np-title{font-size:15.5px;font-weight:700;letter-spacing:-.012em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-artist{font-size:13px;color:var(--ink-2);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.np-dev{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:#1ed760;margin-top:3px;white-space:nowrap}
+.np-dev svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2}
+.np-bar{height:4px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden}
+.np-bar i{display:block;height:100%;width:0;background:#fff;border-radius:2px}
+.np-row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}
+.np-time{font-size:11px;font-weight:600;color:var(--ink-3);font-variant-numeric:tabular-nums;min-width:26px}
+.np-time:last-child{text-align:right}
+.np-ctl{display:flex;align-items:center;gap:6px}
+.np-ctl button{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+.np-ctl button svg{width:18px;height:18px;fill:currentColor}
+.np-ctl .np-play{width:38px;height:38px;background:#fff;color:#000}
+.np-ctl .np-play svg{width:17px;height:17px}
+.np-text.swap{will-change:transform,opacity}
+
+/* ---------- weather ---------- */
+.weather{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;padding:12px 20px}
+.wnow{display:flex;align-items:center;gap:12px;padding-right:20px;border-right:1px solid rgba(255,255,255,.08);height:100%}
+.wnow .big{width:40px;height:40px}
+.wtemp{font-size:34px;font-weight:300;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.wplace{white-space:nowrap;font-size:13px;color:var(--ink-3);font-weight:500;margin-top:3px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.wd{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0;border-radius:12px;cursor:pointer;transition:background .2s}
+.wd:active{background:rgba(255,255,255,.12)}
+.wd.today{background:rgba(255,255,255,.07)}
+.wd .n{font-size:12px;font-weight:600;color:var(--ink-3);letter-spacing:.02em}
+.wd .wr{display:flex;align-items:center;gap:6px}
+.wd svg{width:22px;height:22px}
+.wd .t{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.wd .t span{color:var(--ink-4);font-weight:500;margin-left:3px}
+
+/* ---------- home ---------- */
+.row3{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-height:0} /* the inner cards always fit inside this card */ /* minmax(0,…): the sideways plant list must not widen its column */
+.homec{padding:14px 0 14px 14px;min-height:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:10px}
+/* lights: 3 rows of 2, lined up with the two air rooms beside them */
+.controls{flex:1;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,minmax(0,1fr));gap:10px;min-height:0}
+.ctl{border-radius:var(--r-in);padding:0 18px;text-align:left;display:flex;align-items:center;gap:14px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);transition:background .3s,border-color .3s;min-height:0;overflow:hidden}
+.ctl .cstate{transform-origin:0 50%}
+.ctl .cico{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);transition:background .3s,color .3s;color:var(--ink-3)}
+.ctl .cico svg{width:21px;height:21px}
+.ctl .cname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+.ctl .cstate{font-size:13px;color:var(--ink-3);font-weight:500;margin-top:1px}
+.ctl.on{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.14)}
+.ctl.on[data-kind=light] .cico{background:#ffd36b;color:#3a2a00}
+.ctl.on[data-kind=ac] .cico{background:#5fb4ff;color:#001a33}
+.ctl.on[data-mode=heat] .cico{background:#ffb066;color:#3a1a00}
+.ctl.on[data-kind=water] .cico{background:#ff8a5b;color:#331000}
+.ctl.on .cstate{color:var(--ink-2)}
+
+/* the two rooms, one above the other */
+.airc{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:10px;padding:14px 14px 14px 10px}
+.room{min-height:0;overflow:hidden;padding:12px 18px 14px;border-radius:var(--r-in);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);
+  display:flex;align-items:center;gap:16px}
+.roomico{flex:none;width:28px;height:28px;color:var(--ink-3);fill:none;stroke:currentColor;stroke-width:1.7}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;width:100%}
+.metric .mv{font-size:26px;font-weight:600;letter-spacing:-.025em;line-height:1;font-variant-numeric:tabular-nums}
+.metric .mv small{font-size:13px;color:var(--ink-3);font-weight:500;margin-left:3px;letter-spacing:0}
+.mv.good{color:#5fd98f}.mv.fair{color:#ffc84a}.mv.poor{color:#ff6b6b}
+.metric .ml{font-size:12.5px;color:var(--ink-3);font-weight:500;margin-top:5px}
+/* where the reading sits: a quiet grey track, the comfortable range a little lighter, and a dot in the reading's colour */
+.zone{position:relative;height:5px;margin-top:11px;border-radius:3px;background:rgba(255,255,255,.1)}
+.zone i{position:absolute;top:0;bottom:0;border-radius:3px;background:rgba(255,255,255,.28)}
+.zone b{position:absolute;top:50%;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2.5px rgba(20,20,24,.95);transform:translate(-50%,-50%)}
+
+/* ---------- day: left column = routines + reminders ---------- */
+.leftcol{display:flex;flex-direction:column;gap:var(--gap);min-height:0}
+.leftcol .routines{flex:1}
+
+/* ---------- long-term reminders (tap when done; back when due again) ---------- */
+.rems{padding:18px 16px 8px}
+.rems .cardhead{padding:0 6px;margin-bottom:4px}
+.ttitle{font-size:20px;font-weight:700;letter-spacing:-.016em}
+.rem{display:flex;align-items:center;gap:14px;width:100%;text-align:left;min-height:58px;padding:6px;border-top:1px solid rgba(255,255,255,.06)}
+.cardhead+.rem{border-top:0}
+.rem .rtext{flex:1;min-width:0}
+.rem .check{width:28px;height:28px}
+.rem .check svg{width:15px;height:15px}
+.rem.ticked .check{background:var(--done);border-color:var(--done)}
+.rem.ticked .check svg{stroke-dashoffset:0}
+.rem.ticked .remname{color:var(--ink-3)}
+.remname{font-size:16px;font-weight:600;letter-spacing:-.01em;line-height:1.25;transition:color .2s}
+.remsub{font-size:13px;color:var(--ink-3);font-weight:500;margin-top:1px}
+
+/* ---------- to-do ---------- */
+/* Today and Work side by side on top; the four smaller lists in a row underneath */
+.todo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1.2fr) minmax(0,1fr);gap:var(--gap);height:100%}
+.todo>.tlists{grid-column:1 / -1}
+.tlists{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:var(--gap);min-height:0}
+/* each column is two cards that share the height by how much is in them */
+.tcol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap);min-height:0}
+.tcol>.tcard{min-height:0;transition:flex-basis .45s cubic-bezier(.2,.8,.2,1),border-color .2s,background-color .2s}
+/* list colours: a soft glow at the top of each card, the icon, the count, and the tick circles */
+[data-list=work],[data-l=work]{--lc:214,219,228}
+[data-list=house],[data-l=house]{--lc:255,196,107}
+[data-list=personal],[data-l=personal]{--lc:255,138,168}
+[data-list=buy],[data-l=buy]{--lc:124,242,198}
+[data-list=waiting],[data-l=waiting]{--lc:95,180,255}
+.tlists .tcard{border-color:rgba(var(--lc),.16)}
+.ticon{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;margin-right:11px;flex:none;
+  color:rgb(var(--lc));background:rgba(var(--lc),.14)}
+.ticon svg{width:19px;height:19px}
+.ttitle{display:flex;align-items:center}
+.tlists .tcount{color:rgba(var(--lc),.75)}
+.twrap[data-l] .check,.tghost .check{border-color:rgba(var(--lc),.55)}
+.tmeta .lname{color:rgba(var(--lc),.85)}
+.tcard{display:flex;flex-direction:column;min-height:0;padding:18px 14px 10px;transition:border-color .2s,background-color .2s}
+/* Work: as important as Today, so it gets the same weight, in a cool silver */
+.twork{background-image:linear-gradient(160deg,rgba(214,219,228,.17) 0%,rgba(214,219,228,.07) 45%,rgba(214,219,228,.02) 100%);border-color:rgba(214,219,228,.22)}
+.twork .rtitle{font-size:28px;letter-spacing:-.022em}
+.twork .rcount{font-size:15px;color:rgba(255,255,255,.62)}
+.twork .cardhead{margin-bottom:10px}
+.twork .titem{min-height:50px;background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.1)}
+.twork .tname{font-size:15.5px}
+.tday .titem,.twork .titem{padding:3px 2px 3px 13px;border-radius:15px}
+.tday .tpin,.twork .tpin{width:38px;height:38px}
+.tday .tpin svg,.twork .tpin svg{width:17px;height:17px}
+/* the four smaller lists, stacked: tighter rows so they take less room */
+.tlists .tcard{padding:14px 12px 8px}
+.tlists .tcard .cardhead{min-height:34px;margin-bottom:8px}
+.tlists .ticon{width:30px;height:30px;border-radius:10px}
+.tlists .ticon svg{width:17px;height:17px}
+.tlists .ttitle{font-size:17px}
+.tlists .titem:not(.chip){min-height:46px;border-radius:14px;padding:4px 2px 4px 12px}
+.tlists .twrap>.titem:not(.chip){margin-bottom:6px}
+.tlists .tname{font-size:15px}
+.tlists .tplus{width:34px;height:34px}
+.tlists .tpin{width:38px;height:38px}
+/* Today: the card that matters most gets the blue → teal wash and bigger type */
+.tday{background-image:linear-gradient(160deg,rgba(61,139,255,.18) 0%,rgba(31,182,214,.08) 45%,rgba(47,213,176,.03) 100%);border-color:rgba(63,208,232,.18)}
+.tday .rtitle{font-size:28px;letter-spacing:-.022em}
+.tday .tcount,.twork .tcount{font-size:20px;font-weight:600;color:rgba(255,255,255,.5);margin-left:10px}
+.tday .rcount{font-size:15px;color:rgba(255,255,255,.62)}
+.tday .titem{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.1)}
+.tday .cardhead{margin-bottom:10px}
+.tdone{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;height:100%;padding-bottom:40px}
+.tdone .orb{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(135deg,#3d8bff 0%,#1fb6d6 55%,#2fd5b0 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.tdone .orb svg{width:38px;height:38px;stroke:#04211a;stroke-width:3;fill:none}
+.tdone h2{font-size:24px;font-weight:700;letter-spacing:-.02em}
+.tdone p{font-size:15px;color:var(--ink-3)}
+/* To buy: short things, so they sit as chips that wrap */
+.tbody.chips{display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px}
+.chips>.twrap{flex:none;max-width:100%}
+.chips>.twrap>.titem{margin:0}
+/* (on the row itself, so the copy that follows your finger keeps the chip look) */
+.titem.chip{min-height:44px;padding:0 4px 0 9px;gap:8px;border-radius:999px}
+.titem.chip .check{width:22px;height:22px}
+.titem.chip .check svg{width:12px;height:12px}
+.titem.chip .tname{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.titem.chip .tpin{width:32px;height:32px;margin-left:-2px}
+.titem.chip .tpin svg{width:14px;height:14px}
+.tcard .cardhead{padding:0 6px;margin-bottom:10px;min-height:40px}
+.tcount{font-size:15px;font-weight:600;color:var(--ink-4);margin-left:8px;font-variant-numeric:tabular-nums}
+.tplus{width:40px;height:40px;position:relative}
+.tplus::after{content:"";position:absolute;inset:-4px;border-radius:50%}
+.tplus svg{width:18px;height:18px}
+.addpill{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 16px 0 12px;border-radius:999px;font-size:14px;font-weight:600;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.addpill svg{width:16px;height:16px}
+.tbody{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 2px 4px;margin:0 -2px;touch-action:pan-y}
+/* same feel as Routines: native scroll (stretches at the ends on the iPad), and the bottom fades while there's more.
+   An invisible spacer keeps every card just scrollable, so even a short list stretches when pulled */
+.tbody::after{content:"";display:block;flex:0 0 100%;grid-column:1 / -1;height:var(--fill,0px)}
+/* Today and Work: items in two columns, reading left to right */
+.tbody.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:2px;column-gap:8px;align-content:start}
+.cols2>.tempty,.cols2>.tdone{grid-column:1 / -1}
+.cols2>.tdone{height:auto;min-height:240px}
+.cols2::after{grid-row-end:span var(--fillrows,1)}
+/* each item keeps its own height and the next one sits right under it (rows are 2px; each item spans
+   as many as it needs, so it lands in whichever column has room first) */
+.cols2>.twrap{display:flex;flex-direction:column}
+.cols2>.twrap>.titem{flex:none}
+.tmeta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbody.more{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 48px),transparent)}
+.tbody::-webkit-scrollbar{display:none}
+.twrap{overflow:hidden}
+.twrap>.titem{margin-bottom:6px}
+.titem{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 4px 6px 13px;border-radius:18px;cursor:pointer;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.tday .titem{min-height:50px}
+.titem .check{width:26px;height:26px}
+.titem .check svg{width:14px;height:14px}
+.titem.ticked .check{background:var(--done);border-color:var(--done)}
+.titem.ticked .check svg{stroke-dashoffset:0}
+.titem.ticked .tname{color:var(--ink-3)}
+.ttext{flex:1;min-width:0}
+.tname{font-size:16px;font-weight:600;letter-spacing:-.01em;line-height:1.3;transition:color .2s}
+.tday .tname{font-size:15.5px}
+.tmeta{font-size:13px;color:var(--ink-3);font-weight:500;margin-top:2px}
+.tmeta .carry{color:var(--amber)}
+.tpin{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink-4)}
+.tpin svg{width:19px;height:19px}
+.tday .tpin{color:var(--cyan)}
+.titem.placeholder{opacity:.2}
+.tghost{position:fixed;z-index:40;margin:0;pointer-events:none;transform-origin:50% 50%;
+  background:rgba(58,60,68,.94);border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 26px 50px -12px rgba(0,0,0,.85)}
+.tcard.drop{border-color:rgba(63,208,232,.45);background-color:rgba(63,208,232,.05)}
+.tline{position:fixed;z-index:39;height:3px;border-radius:2px;background:var(--cyan);pointer-events:none;display:none}
+.tempty{padding:14px 8px;color:var(--ink-4);font-size:14.5px;line-height:1.45}
+.tday .tempty{padding:40px 24px;text-align:center;color:rgba(255,255,255,.5)}
+.tline.v{width:3px}
+
+/* ---------- add sheet (grows from the button that opened it) ---------- */
+.asheet{position:fixed;z-index:20;width:600px;padding:18px;border-radius:28px;
+  background:rgba(34,36,42,.82);-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);
+  border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 30px 60px -10px rgba(0,0,0,.8);
+  opacity:0;pointer-events:none;transform:scale(.3)}
+.asheet.open{pointer-events:auto}
+.asheet input{width:100%;height:58px;padding:0 18px;border-radius:18px;border:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.35);
+  color:var(--ink);font:600 20px/1 system-ui,-apple-system,sans-serif;letter-spacing:-.01em;outline:none;user-select:text;-webkit-user-select:text}
+.asheet input::placeholder{color:var(--ink-4);font-weight:500}
+.asheet input:focus{border-color:rgba(63,208,232,.5)}
+.achips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 16px}
+.achip{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px;border-radius:999px;font-size:15px;font-weight:600;color:var(--ink-3);
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);transition:background .2s,color .2s,border-color .2s}
+.achip.on{color:var(--ink);background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.2)}
+.achip svg{width:16px;height:16px}
+/* add sheet: Repeat and Today side by side; the repeat choices open underneath both */
+.aopts{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;margin:14px 0 16px}
+.aopts #aPick{display:contents}
+.aopts .rpanel{flex-basis:100%;order:2}
+.achip.pinchip{height:40px}
+.achip.pinchip.on{color:var(--cyan);background:rgba(63,208,232,.14);border-color:rgba(63,208,232,.35)}
+.arow{display:flex;justify-content:flex-end;gap:10px}
+.abtn{height:46px;padding:0 22px;border-radius:999px;font-size:16px;font-weight:600;color:var(--ink-2)}
+.abtn.go{background:#f5f5f7;color:#000}
+.toast{display:flex;align-items:center;gap:16px}
+/* item sheet: tap an item's text to edit it, add notes, make it repeat, or delete it */
+.asheet textarea{display:block;width:100%;margin-top:10px;padding:14px 18px;border-radius:18px;border:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.35);
+  color:var(--ink);font:500 16px/1.45 system-ui,-apple-system,sans-serif;outline:none;resize:none;user-select:text;-webkit-user-select:text}
+.asheet textarea::placeholder{color:var(--ink-4)}
+.asheet textarea:focus{border-color:rgba(63,208,232,.5)}
+.ilabel{margin:16px 4px 0;font-size:13px;font-weight:600;color:var(--ink-4);letter-spacing:.02em}
+.isheet .achips{margin-top:8px}
+.abtn.del{color:#ff7b7b}
+/* custom repeat: Every [− 10 +] [days | weeks | months] */
+.rpick{margin:14px 0 16px}
+.isheet .rpick{margin-top:12px}
+.rtoggle{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 13px;border-radius:999px;font-size:15px;font-weight:600;color:var(--ink-2);
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
+.rtoggle svg{width:16px;height:16px}
+.rtoggle .rval{color:var(--ink)}
+.rtoggle.set{color:var(--cyan);background:rgba(63,208,232,.12);border-color:rgba(63,208,232,.3)}
+.rtoggle.set .rval{color:var(--cyan)}
+.rtoggle .chev{width:12px;height:12px;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.rpick.open .rtoggle .chev{transform:rotate(90deg)}
+.rpanel{overflow:hidden;height:0}
+.rinner{display:flow-root;padding-bottom:2px}
+.rpanel .achips{margin:10px 0 0}
+.icustom{display:none;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:18px;background:rgba(0,0,0,.28)}
+.icustom.show{display:flex}
+.iclbl{font-size:15px;font-weight:600;color:var(--ink-2);margin-right:2px}
+.istep{width:40px;height:40px;border-radius:50%;font-size:22px;font-weight:500;line-height:1;color:var(--ink);background:rgba(255,255,255,.1)}
+.inum{min-width:34px;text-align:center;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.iunits{display:flex;gap:6px;margin-left:auto}
+.iunits .achip{height:36px;padding:0 14px}
+/* the little marks on a row: it has notes / it repeats */
+.tmarks{display:inline-flex;gap:5px;margin-left:7px;vertical-align:-1px;color:var(--ink-4)}
+.tmarks svg{width:13px;height:13px}
+.tnote{margin-top:2px;font-size:13px;line-height:1.35;color:var(--ink-3);font-weight:500;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+/* Done history */
+.cardhead .ghostpill{margin-left:auto;margin-right:8px;background:transparent;border-color:rgba(255,255,255,.12);box-shadow:none;color:var(--ink-2)}
+.hsheet{width:560px}
+.hhead{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 10px 8px;font-size:22px;font-weight:700;letter-spacing:-.018em}
+.hlist{max-height:min(560px,calc(100vh - 220px));overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 4px}
+.hlist::-webkit-scrollbar{display:none}
+.hday{margin:14px 4px 6px;font-size:13px;font-weight:600;color:var(--ink-4);letter-spacing:.02em}
+.hday:first-child{margin-top:2px}
+.hrow{display:flex;align-items:center;gap:12px;min-height:48px;padding:4px 4px 4px 12px;border-radius:14px;background:rgba(255,255,255,.05);margin-bottom:6px}
+.hrow .check{width:22px;height:22px;background:var(--done);border-color:var(--done)}
+.hrow .check svg{width:12px;height:12px;stroke-dashoffset:0}
+.hname{flex:1;min-width:0;font-size:15px;font-weight:600;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hlist .lname{font-size:12.5px;font-weight:600;color:rgba(var(--lc),.85);flex:none}
+.hback{flex:none;height:36px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:600;color:var(--cyan)}
+.hempty{padding:30px 8px;text-align:center;color:var(--ink-4);font-size:15px}
+.tundo{font-size:15px;font-weight:700;color:var(--cyan);padding:2px 0}
+
+/* ---------- plants: swipe sideways through them; tap when watered ---------- */
+.plants{min-height:0;min-width:0;overflow:hidden;display:flex;flex-direction:column;padding:16px 4px 12px}
+.plants .mhead{padding:0 18px 4px}
+.plants .mhead>svg{color:#5fb4ff}
+.mhead{display:flex;align-items:center;gap:8px;padding:0 16px 10px;font-size:15px;font-weight:600;letter-spacing:-.01em;color:var(--ink-2)}
+.mhead>svg{width:17px;height:17px}
+.mhead .hint{margin-left:auto;font-size:12.5px;font-weight:500;color:var(--ink-4)}
+.plist{flex:1;min-height:0;display:flex;gap:4px;padding:0 10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding:0 10px;
+  scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}
+.plist::-webkit-scrollbar{display:none}
+.plist::after{content:"";flex:none;width:4px}
+.plant{flex:none;width:136px;scroll-snap-align:start;border-radius:10px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:background .2s}
+.plant:active{background:rgba(255,255,255,.06)}
+.plist.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)}
+.pring{position:relative;width:92px;height:92px;flex:none}
+.pring>svg{position:absolute;inset:0;width:92px;height:92px;transform:rotate(-90deg)}
+.pic{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink-2)}
+.pic svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:1.5}
+.pname{font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+.pnext{font-size:12.5px;font-weight:600;margin-top:-3px}
+
+/* ---------- date night ---------- */
+.date{min-height:0;min-width:0;overflow:hidden;display:flex;flex-direction:column;gap:10px;padding:16px 16px 16px}
+.date[hidden]{display:none}
+.date .mhead{padding:0 2px}
+.date .mhead>svg{color:var(--rose)}
+.dnext{flex:none;display:flex;align-items:center;gap:14px;padding:2px 4px 0}
+.date.one .dnext{flex:1}
+/* later date nights: a quiet list under the next one, scrolls if there are many */
+.dlater{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:0 4px}
+.dlater::-webkit-scrollbar{display:none}
+.dlater[hidden]{display:none}
+.dl{display:flex;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid rgba(255,255,255,.07);font-size:14px}
+.dld{flex:none;width:82px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.dlw{flex:1;min-width:0;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dli{flex:none;font-size:12.5px;font-weight:600;color:var(--ink-4)}
+.dday{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.dwhat{font-size:15px;color:var(--ink-2);font-weight:500;margin-top:3px}
+.dnext.none .dday{font-size:20px;color:var(--ink-3)}
+.dwhen{margin-left:auto;flex:none;height:30px;padding:0 12px;border-radius:999px;display:flex;align-items:center;font-size:13px;font-weight:600;color:var(--rose);background:rgba(255,138,168,.13)}
+.didea{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-radius:14px;background:rgba(255,255,255,.05)}
+.didea .dtext{flex:1;min-width:0}
+.didea .lbl{font-size:11px;font-weight:600;color:var(--ink-4);letter-spacing:.04em;text-transform:uppercase}
+.didea .txt{font-size:15px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dbtn{flex:none;height:38px;padding:0 14px;border-radius:999px;font-size:13.5px;font-weight:600;background:rgba(255,255,255,.1);position:relative}
+.dbtn::after{content:"";position:absolute;inset:-3px}
+.dbtn.icon{width:38px;padding:0;display:grid;place-items:center;color:var(--ink-2)}
+.dbtn.icon svg{width:17px;height:17px}
+
+/* ---------- drawing pad (in Date night's place when nothing is planned) ---------- */
+.pad{min-height:0;min-width:0;overflow:hidden;display:flex;flex-direction:column;gap:10px;padding:16px}
+.pad[hidden]{display:none}
+.pad .mhead{padding:0 2px}
+.pad .mhead>svg{color:var(--cyan)}
+.pad .mhead{padding-right:0}
+.pexp{margin-left:auto;width:34px;height:34px;margin-top:-6px;margin-bottom:-6px}
+.pexp svg{width:16px;height:16px}
+/* expanded: the same pad, lifted out and made big over a dimmed page (same shape, so the drawing doesn't stretch) */
+.pad.big{position:fixed;z-index:20;margin:0;background:rgba(28,28,32,.92);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.pbox{flex:1;min-height:0;position:relative;border-radius:14px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.07);overflow:hidden;touch-action:none;cursor:crosshair}
+.pbox canvas{position:absolute;inset:0;width:100%;height:100%}
+.pph{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;color:var(--ink-4);pointer-events:none;transition:opacity .25s}
+.pbox.sent{cursor:default}
+.ptools{display:flex;align-items:center;gap:6px;min-height:38px}
+.swatch{position:relative;flex:none;width:26px;height:26px;margin:0 3px;border-radius:50%;transition:box-shadow .2s}
+.swatch::after{content:"";position:absolute;inset:-7px;border-radius:50%}
+.swatch.on{box-shadow:0 0 0 2.5px rgba(20,20,24,1),0 0 0 4.5px currentColor}
+.ptools .grow{flex:1}
+.dbtn.go{background:#f5f5f7;color:#000}
+.dbtn[disabled]{opacity:.35;pointer-events:none}
+.psent{flex:1;min-width:0;font-size:13px;color:var(--ink-3);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- other tabs placeholder ---------- */
+.soon{display:grid;place-items:center;height:100%}
+.soon .glass{padding:44px 56px;text-align:center}
+.soon h2{font-size:30px;font-weight:700;letter-spacing:-.022em}
+.soon p{color:var(--ink-3);margin-top:8px;font-size:16px}
+
+/* ---------- popover (bell) ---------- */
+.pop{position:fixed;z-index:20;top:82px;right:28px;width:340px;padding:10px;border-radius:24px;
+  background:rgba(40,40,46,.72);-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);
+  border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 30px 60px -10px rgba(0,0,0,.8);
+  transform-origin:calc(100% - 76px) 0;opacity:0;pointer-events:none;transform:scale(.6)}
+.pop.open{pointer-events:auto}
+.pop h2{font-size:13px;font-weight:600;color:var(--ink-3);letter-spacing:.02em;text-transform:uppercase;padding:8px 12px 6px}
+.note{display:flex;gap:12px;padding:12px;border-radius:16px}
+.note+.note{border-top:1px solid rgba(255,255,255,.06)}
+.note b{display:block;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.note span{font-size:13.5px;color:var(--ink-3)}
+.note .nico{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08)}
+.note .nico svg{width:17px;height:17px}
+
+/* ---------- scrim: the page steps back while a panel is open ---------- */
+.scrim{position:fixed;inset:0;z-index:15;background:rgba(0,0,0,.38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;pointer-events:none}
+.scrim.on{pointer-events:auto}
+
+/* ---------- weather detail sheet ---------- */
+.wsheet{position:fixed;z-index:20;width:560px;padding:22px 24px 20px;border-radius:28px;
+  background:rgba(34,36,42,.78);-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);
+  border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 30px 60px -10px rgba(0,0,0,.8);
+  opacity:0;pointer-events:none;transform:scale(.3)}
+.wsheet.open{pointer-events:auto}
+.wsh-top{display:flex;align-items:center;gap:16px}
+.wsh-top>svg{width:56px;height:56px;flex:none}
+.wsh-day{font-size:13px;font-weight:600;color:var(--ink-3);letter-spacing:.02em;text-transform:uppercase}
+.wsh-temp{font-size:40px;font-weight:300;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}
+.wsh-temp span{font-size:22px;color:var(--ink-3);margin-left:8px}
+.wsh-sum{font-size:15px;color:var(--ink-2);margin-top:2px}
+.wsh-hours{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:18px 0 16px;padding:12px 4px;border-radius:18px;background:rgba(255,255,255,.05);text-align:center}
+.wsh-hours div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.wsh-hours .h{font-size:12px;font-weight:600;color:var(--ink-3)}
+.wsh-hours svg{width:24px;height:24px}
+.wsh-hours .v{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.wsh-hours .p{font-size:11px;font-weight:600;color:#5fb4ff;min-height:13px}
+.wsh-facts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.wsh-facts div{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.05)}
+.wsh-facts b{display:block;font-size:17px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wsh-facts span{font-size:12px;color:var(--ink-3);font-weight:500}
+.toast{position:fixed;left:50%;bottom:34px;z-index:30;padding:12px 20px;border-radius:999px;font-size:15px;font-weight:600;
+  background:rgba(40,40,46,.8);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);border:1px solid rgba(255,255,255,.12);
+  opacity:0;transform:translate(-50%,20px);pointer-events:none}
+
+/* press feedback lives on pointer-down */
+.press{transition:transform .12s ease-out}
+.press:active{transform:scale(.96)}
+
+svg{stroke-linecap:round;stroke-linejoin:round}
+
+@media (prefers-reduced-transparency: reduce){
+  .glass,.pop,.toast{background:#1c1c1f;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .scrim{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.6)}
+}
+@media (prefers-contrast: more){
+  .glass,.ritem,.ctl{border-color:rgba(255,255,255,.4)}
+  :root{--ink-3:rgba(245,245,247,.8)}
+}
+@media (max-width:1180px){
+  .day{grid-template-columns:360px 1fr}
+  .tab{padding:0 14px}
+  .rings{gap:16px;padding:16px 18px}
+}
+/* shorter screens (a laptop window, an iPad that isn't 12.9"): same layout, everything in the Home card a size smaller */
+@media (max-height:900px){
+  .ctl{gap:10px;padding:0 12px}
+  .ctl .cico{width:34px;height:34px}
+  .ctl .cico svg{width:17px;height:17px}
+  .ctl .cname{font-size:14.5px}
+  .ctl .cstate{font-size:12px}
+  .pring,.pring>svg{width:64px;height:64px}
+  .pic svg{width:28px;height:28px}
+  .plant{width:118px}
+  .plant{gap:4px;padding:4px}
+  .pname{font-size:13px}
+  .pnext{font-size:11.5px;margin-top:-1px}
+  .plants{padding:10px 0 6px}
+  .mhead{padding-bottom:4px;font-size:14px}
+  .room{padding:8px 14px 10px}
+  .metric .mv{font-size:21px}
+  .metric .ml{margin-top:3px}
+  .zone{margin-top:7px}
+  .date{padding:10px 12px 12px;gap:6px}
+  .dday{font-size:21px}
+  .dwhat{font-size:13.5px}
+  .dl{padding:6px 0;font-size:13px}
+  .pad{padding:10px 12px 12px;gap:6px}
+  .ptools{min-height:32px}
+  .dld{width:74px}
+  .didea{padding:5px 6px 5px 12px}
+  .didea .txt{font-size:13.5px}
+  .dbtn{height:32px}
+  .dbtn.icon{width:32px}
+}
+</style>
+<link rel="stylesheet" href="food/food.css">
+</head>
+<body>
+<div class="ambient" aria-hidden="true"><i class="a1"></i><i class="a2"></i></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-bars" viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-9" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15L6 16z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 20.5a2.2 2.2 0 004 0" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3L5.5 5.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 019.5 5a7.5 7.5 0 109.5 9.5z" fill="currentColor"/></symbol>
+    <symbol id="i-steps" viewBox="0 0 24 24"><path d="M8 3c1.7 0 2.8 1.7 2.8 4.1S9.9 11 8.2 11 5.6 9.4 5.6 7.2 6.4 3 8 3zM6.4 13h3.6l-.3 2.6c-.2 1.2-1 1.9-1.9 1.9s-1.6-.8-1.5-2L6.4 13zM16 7c1.6 0 2.4 2.2 2.4 4.4s-1 3.9-2.7 3.9-2.6-1.8-2.6-4.1S14.4 7 16 7zM14 17.2h3.6l.1 1.9c.1 1.2-.6 2-1.5 2s-1.7-.7-1.9-1.9l-.3-2z" fill="currentColor"/></symbol>
+    <symbol id="i-cycle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="currentColor"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0012 3z" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-ac" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 9.5h12M7.5 16c.8.8.8 2.2 0 3M12 16c.8.8.8 2.2 0 3M16.5 16c.8.8.8 2.2 0 3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21c3.6 0 6-2.4 6-5.8 0-3.9-3.2-5.9-4.2-10.2-2.8 1.8-4 4.3-3.8 6.6-1.2-.5-1.9-1.6-2.1-2.8C6.6 10.2 6 12.2 6 14.6 6 18.4 8.4 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-scene" viewBox="0 0 24 24"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 3v4M16 3v4M4 10h16" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-air" viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 10-3-3M3 15h15a3 3 0 11-3 3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <!-- routine icons: one simple line drawing each -->
+    <symbol id="r-sunrise" viewBox="0 0 24 24"><path d="M3.5 18.5h17M7 18.5a5 5 0 0110 0M12 5.5v3M5.3 10.3l1.8 1.5M18.7 10.3l-1.8 1.5"/></symbol>
+    <symbol id="r-tube" viewBox="0 0 24 24"><path d="M7.5 3.5h9l-1.3 11.5H8.8L7.5 3.5zM10 15h4v2.8a2 2 0 01-4 0V15zM7.9 7.5h8.2"/></symbol>
+    <symbol id="r-capsule" viewBox="0 0 24 24"><g transform="rotate(-40 12 12)"><rect x="3.5" y="8.3" width="17" height="7.4" rx="3.7"/><path d="M12 8.3v7.4"/></g></symbol>
+    <symbol id="r-tablet" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M8.5 12h7"/></symbol>
+    <symbol id="r-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></symbol>
+    <symbol id="r-scoop" viewBox="0 0 24 24"><path d="M3.5 10.5h11v1.5a5.5 5.5 0 01-11 0v-1.5zM14.5 11.5h6M6.5 10.5c.6-2 2-3 2.5-3s1.9 1 2.5 3"/></symbol>
+    <symbol id="r-foam" viewBox="0 0 24 24"><rect x="7.5" y="9" width="9" height="12" rx="2.2"/><path d="M10 9V5.5h4V9M14 5.5h3.5M19.5 4v.01M19.5 7v.01"/></symbol>
+    <symbol id="r-mask" viewBox="0 0 24 24"><path d="M12 3c4.4 0 7 3.2 7 8 0 5.6-3.2 10-7 10s-7-4.4-7-10c0-4.8 2.6-8 7-8z"/><path d="M8.6 10.5h2.2M13.2 10.5h2.2M10.3 16h3.4"/></symbol>
+    <symbol id="r-sparkle" viewBox="0 0 24 24"><path d="M11 3.5l1.7 4.8 4.8 1.7-4.8 1.7L11 16.5l-1.7-4.8L4.5 10l4.8-1.7L11 3.5zM18 15l.8 2.2 2.2.8-2.2.8L18 21l-.8-2.2-2.2-.8 2.2-.8L18 15z"/></symbol>
+    <symbol id="r-drop" viewBox="0 0 24 24"><path d="M12 3.2s6 6.3 6 10.8a6 6 0 01-12 0c0-4.5 6-10.8 6-10.8z"/></symbol>
+    <symbol id="r-bottle" viewBox="0 0 24 24"><rect x="7" y="9.5" width="10" height="11.5" rx="2.5"/><path d="M10 9.5V6.5h4v3M12 6.5V3.5h4"/></symbol>
+    <symbol id="r-tooth" viewBox="0 0 24 24"><path d="M7.8 4C5.4 4 4.3 5.9 4.3 8.2c0 2.6 1.2 4.3 1.8 6.8.5 2.3.9 5 2.3 5 1.7 0 1.4-4.8 3.6-4.8s1.9 4.8 3.6 4.8c1.4 0 1.8-2.7 2.3-5 .6-2.5 1.8-4.2 1.8-6.8C19.7 5.9 18.6 4 16.2 4c-1.8 0-2.6 1-4.2 1s-2.4-1-4.2-1z"/></symbol>
+    <!-- workout icons: IconOven (MIT licence) via Iconify -->
+    <symbol id="fig-Legs" viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.75"/><path d="M2.75 9.25h18.5M4.5 7v4.5m15-4.5v4.5m-7.25-.75L7.5 14.5h7l-1.75 6.75h4"/></symbol>
+    <symbol id="fig-Push" viewBox="0 0 24 24"><path d="M2.75 6h18.5"/><rect width="2" height="5.5" x="4.25" y="3.25" rx=".75"/><rect width="2" height="5.5" x="17.75" y="3.25" rx=".75"/><circle cx="5" cy="12.25" r="1.75"/><path d="M7.5 12.5h7m-5.5 0V6m5.5 6.5l3.5 2v6.75M4.75 16h11M6.5 16v5.25"/></symbol>
+    <symbol id="fig-Pull" viewBox="0 0 24 24"><path d="M2.75 3h18.5"/><circle cx="12" cy="6.75" r="1.25"/><path d="m5.5 3l4 7.5h5l4-7.5M12 10.5V15m0 0l-1.25 6.25M12 15l1.25 6.25"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 001.5.86l10.4-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4.2" height="14" rx="1.3"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.3"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M4.5 6.6v10.8a.9.9 0 001.4.75L13.5 13a1.2 1.2 0 000-2L5.9 5.85a.9.9 0 00-1.4.75zM15.5 6.5a1.2 1.2 0 012.4 0v11a1.2 1.2 0 01-2.4 0z"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><g transform="matrix(-1 0 0 1 24 0)"><path d="M4.5 6.6v10.8a.9.9 0 001.4.75L13.5 13a1.2 1.2 0 000-2L5.9 5.85a.9.9 0 00-1.4.75zM15.5 6.5a1.2 1.2 0 012.4 0v11a1.2 1.2 0 01-2.4 0z"/></g></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2.5"/><circle cx="12" cy="14" r="3"/><path d="M12 7h.01"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 9h13l-3.5-3.5M20 15H7l3.5 3.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3.5h6M10 3.5v5.2l-3 3.8V14h10v-1.5l-3-3.8V3.5M12 14v6.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-pin-on" viewBox="0 0 24 24"><path d="M10 3.5h4v5.2l3 3.8V14H7v-1.5l3-3.8z" fill="currentColor" stroke="currentColor" stroke-width="2"/><path d="M9 3.5h6M12 14v6.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-sofa" viewBox="0 0 24 24"><path d="M5 11V8.5A2.5 2.5 0 017.5 6h9A2.5 2.5 0 0119 8.5V11"/><path d="M3.5 12.5a1.5 1.5 0 013 0V14h11v-1.5a1.5 1.5 0 013 0V17a1 1 0 01-1 1h-15a1 1 0 01-1-1z"/><path d="M6 18v1.5M18 18v1.5"/></symbol>
+    <symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 18.5V6M3 14.5h18v4M21 14.5V12a2.5 2.5 0 00-2.5-2.5H11v5"/><circle cx="7" cy="11.2" r="1.8"/></symbol>
+    <symbol id="p-leafy" viewBox="0 0 24 24"><path d="M7 14h10l-1.2 6.2a1 1 0 01-1 .8H9.2a1 1 0 01-1-.8zM12 14V9M12 9c-3.5 0-5.5-2-5.5-5 3.5 0 5.5 2 5.5 5zM12 11.5c0-3 2-5 5.5-5 0 3-2 5-5.5 5z"/></symbol>
+    <symbol id="p-tall" viewBox="0 0 24 24"><path d="M7 14h10l-1.2 6.2a1 1 0 01-1 .8H9.2a1 1 0 01-1-.8zM9.8 14c0-3-1.3-6-2.6-8.5 2.4 1.6 3.6 4.4 3.6 8.5M12 14V3.5M14.2 14c0-4 1.2-6.9 3.6-8.5-1.3 2.5-2.6 5.5-2.6 8.5"/></symbol>
+    <symbol id="p-herb" viewBox="0 0 24 24"><path d="M7 14h10l-1.2 6.2a1 1 0 01-1 .8H9.2a1 1 0 01-1-.8zM12 14V7.5M12 11.5c-2 0-3.5-1-3.5-3 2 0 3.5 1 3.5 3zM12 10c2 0 3.5-1 3.5-3-2 0-3.5 1-3.5 3zM12 7.5c-1.4-1-1.4-3 0-4.5 1.4 1.5 1.4 3.5 0 4.5z"/></symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.5s6 6.2 6 10.6a6 6 0 01-12 0C6 9.7 12 3.5 12 3.5z" fill="currentColor"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0112 7.3a4.3 4.3 0 017.5 2.5C19.5 15.4 12 20 12 20z" fill="currentColor"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M4 7h3.5c4 0 5 10 9 10H20M17.5 14.5L20 17l-2.5 2.5M4 17h3.5c1.6 0 2.7-1.6 3.6-3.4M13 10.4c.9-1.8 2-3.4 3.5-3.4H20M17.5 4.5L20 7l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M20 10h-6V4M4 14h6v6M14 10l6.5-6.5M10 14l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4.5 19.5l1-4.4L15.6 5a2.1 2.1 0 013 3L8.5 18.1l-4 1.4zM13.6 7l3 3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 6.5L4.5 11 9 15.5M5 11h9a5 5 0 010 10h-2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="l-house" viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5M6.5 9.5V19.5h11V9.5M10 19.5v-5h4v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="l-personal" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="l-buy" viewBox="0 0 24 24"><path d="M5.5 8.5h13l-1 11.5h-11l-1-11.5zM9 8.5V7a3 3 0 016 0v1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="l-waiting" viewBox="0 0 24 24"><path d="M7 4h10M7 20h10M8 4c0 4.5 8 4.5 8 8s-8 3.5-8 8M16 4c0 4.5-8 4.5-8 8s8 3.5 8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M6 4.5h12v15H6zM9 9h6M9 12.5h6M9 16h3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M5 11V9.5A3.5 3.5 0 018.5 6H18m-3-3l3 3-3 3M19 13v1.5a3.5 3.5 0 01-3.5 3.5H6m3 3l-3-3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-window" viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17" rx="1.5"/><path d="M12 3.5v17M4.5 12h15"/></symbol>
+    <!-- weather -->
+    <symbol id="w-sun" viewBox="0 0 32 32"><circle cx="16" cy="16" r="6.5" fill="#ffd36b"/><g stroke="#ffd36b" stroke-width="2.2"><path d="M16 3.5v3M16 25.5v3M3.5 16h3M25.5 16h3M7.2 7.2l2.1 2.1M22.7 22.7l2.1 2.1M7.2 24.8l2.1-2.1M22.7 9.3l2.1-2.1"/></g></symbol>
+    <symbol id="w-moon" viewBox="0 0 32 32"><path d="M23 19.5A9 9 0 0112.5 9a9 9 0 1010.5 10.5z" fill="#e9eef7"/></symbol>
+    <symbol id="w-part" viewBox="0 0 32 32"><circle cx="12" cy="12" r="5.5" fill="#ffd36b"/><path d="M11 26h12.5a5 5 0 00.4-10 7 7 0 00-13.3 1.6A4.3 4.3 0 0011 26z" fill="#e9eef7"/></symbol>
+    <symbol id="w-cloud" viewBox="0 0 32 32"><path d="M9 25h15a5.5 5.5 0 00.5-11 8 8 0 00-15.2 2A4.6 4.6 0 009 25z" fill="#c9d1de"/></symbol>
+    <symbol id="w-rain" viewBox="0 0 32 32"><path d="M9 20h15a5.5 5.5 0 00.5-11 8 8 0 00-15.2 2A4.6 4.6 0 009 20z" fill="#c9d1de"/><path d="M11 23.5l-1.5 4M16.5 23.5l-1.5 4M22 23.5l-1.5 4" stroke="#5fb4ff" stroke-width="2.2"/></symbol>
+    <symbol id="w-storm" viewBox="0 0 32 32"><path d="M9 19h15a5.5 5.5 0 00.5-11 8 8 0 00-15.2 2A4.6 4.6 0 009 19z" fill="#aab3c2"/><path d="M17 20l-3.5 5h4l-2.5 5" stroke="#ffd36b" stroke-width="2.2" fill="none"/></symbol>
+    <symbol id="w-snow" viewBox="0 0 32 32"><path d="M9 20h15a5.5 5.5 0 00.5-11 8 8 0 00-15.2 2A4.6 4.6 0 009 20z" fill="#dfe6f0"/><g fill="#fff"><circle cx="11" cy="25" r="1.6"/><circle cx="16.5" cy="27" r="1.6"/><circle cx="22" cy="25" r="1.6"/></g></symbol>
+    <symbol id="w-fog" viewBox="0 0 32 32"><path d="M6 12h20M4 17h24M7 22h18" stroke="#c9d1de" stroke-width="2.4"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <header class="top">
+    <div class="dateblock">
+      <div>
+        <div class="dayname" id="dayName">Today</div>
+        <div class="datesub" id="dateSub"></div>
+      </div>
+      <div class="arrows">
+        <button class="iconbtn glass press" id="prevDay" aria-label="Previous day"><svg><use href="#i-left"/></svg></button>
+        <button class="iconbtn glass press" id="nextDay" aria-label="Next day"><svg><use href="#i-right"/></svg></button>
+      </div>
+      <button class="todaychip chip press" id="backToday">Back to today</button>
+    </div>
+
+    <nav class="tabs glass" id="tabs" aria-label="Sections">
+      <span class="tabpill" id="tabpill"></span>
+      <button class="tab on" data-tab="day">Day</button>
+      <button class="tab" data-tab="todo">To-do</button>
+      <button class="tab" data-tab="food">Food</button>
+      <button class="tab" data-tab="fitness">Fitness</button>
+      <button class="tab" data-tab="cleaning">Cleaning</button>
+    </nav>
+
+    <div class="actions">
+      <button class="iconbtn glass press" id="analyticsBtn" aria-label="Analytics"><svg><use href="#i-bars"/></svg></button>
+      <button class="iconbtn glass press" id="bellBtn" aria-label="Notifications"><svg><use href="#i-bell"/></svg><span class="dot"></span></button>
+      <button class="iconbtn glass press" id="settingsBtn" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="view" id="view-day">
+      <div class="day">
+        <div class="leftcol">
+        <!-- Routines -->
+        <section class="glass routines" aria-label="Routines">
+          <div class="cardhead">
+            <div>
+              <div class="rtitle">Routines</div>
+              <div class="rcount" id="rcount"></div>
+            </div>
+            <button class="batch press" id="batchBtn" hidden>Morning done</button>
+          </div>
+          <div class="rlist" id="rlist"></div>
+          <div class="alldone" id="alldone">
+            <div class="orb"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></div>
+            <h2 class="adh">You're done</h2>
+            <p>Nothing left for today.</p>
+          </div>
+          <div class="donebar" id="donebar">
+            <button class="donetoggle" id="doneToggle" aria-expanded="false"><svg viewBox="0 0 24 24"><use href="#i-right"/></svg><span id="doneLabel">Done</span></button>
+            <div class="donelist" id="donelist"></div>
+          </div>
+        </section>
+
+        <!-- Long-term reminders: only what is due; tap when done, it comes back after its interval -->
+        <section class="glass rems" aria-label="Reminders" id="rems">
+          <div class="cardhead"><div class="ttitle">Reminders</div><span class="sample">Sample</span></div>
+        </section>
+        </div>
+
+        <div class="right">
+          <div class="row1">
+            <!-- Health: just the rings -->
+            <section class="glass rings" aria-label="Health">
+              <div class="hring" id="ringSleep" role="img" aria-label="Sleep score 84"></div>
+              <div class="hring" id="ringCycle" role="img"></div>
+            </section>
+
+            <!-- Activity: steps + today's workout, same ring style; tap the workout ring when done -->
+            <section class="glass rings activity" aria-label="Activity">
+              <div class="hring" id="ringSteps" role="img" aria-label="6,240 steps of 10,000"></div>
+              <button class="hring" id="wBtn"><span id="wRing"></span><div class="hin"><svg id="wFig" viewBox="0 0 24 24" class="wfig" aria-hidden="true"></svg><div class="hnum wn" id="wName">Legs</div></div></button>
+              <button class="wswitch chip press" id="wSwitch" aria-label="Switch workout"><svg><use href="#i-swap"/></svg></button>
+            </section>
+            <!-- Now playing: Spotify (sample songs until it's connected) -->
+            <section class="glass np" aria-label="Now playing">
+              <div class="np-wash" id="npWash"></div>
+              <div class="np-art" id="npArt"></div>
+              <div class="np-body">
+                <div class="np-text" id="npText">
+                  <div class="np-title" id="npTitle"></div>
+                  <div class="np-artist" id="npArtist"></div>
+                  <div class="np-dev"><svg><use href="#i-speaker"/></svg><span>Living room speaker</span></div>
+                </div>
+                <div>
+                  <div class="np-bar"><i id="npBar"></i></div>
+                  <div class="np-row">
+                    <span class="np-time" id="npAt">0:00</span>
+                    <div class="np-ctl">
+                      <button class="press" id="npPrev" aria-label="Previous"><svg><use href="#i-prev"/></svg></button>
+                      <button class="np-play press" id="npPlay" aria-label="Pause"><svg></svg></button>
+                      <button class="press" id="npNext" aria-label="Next"><svg><use href="#i-next"/></svg></button>
+                    </div>
+                    <span class="np-time" id="npLeft">-0:00</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+            <!-- Weather -->
+            <section class="glass weather" aria-label="Weather">
+              <div class="wnow">
+                <svg class="big" id="wNowIcon"><use href="#w-part"/></svg>
+                <div>
+                  <div class="wtemp" id="wNowTemp">--°</div>
+                  <div class="wplace" id="wPlace">&nbsp;</div>
+                </div>
+              </div>
+              <div class="week" id="week"></div>
+            </section>
+
+          <!-- Home + Air: two cards, same language as the top row -->
+          <section class="glass row3" aria-label="Home">
+            <div class="homec"><div class="controls" id="controls"></div></div>
+            <div class="airc" aria-label="Air quality" id="air"></div>
+          </section>
+          <!-- Plants and Date night: their own cards. With no date night planned, a drawing pad takes its place -->
+          <div class="row4" id="row4">
+            <section class="glass plants" id="plants" aria-label="Plants"></section>
+            <section class="glass date" id="date" aria-label="Date night"></section>
+            <section class="glass pad" id="pad" aria-label="Drawing pad" hidden></section>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-todo" style="display:none">
+      <div class="todo">
+        <section class="glass tcard tday" data-list="today" aria-label="Today">
+          <div class="cardhead">
+            <div class="rtitle">Today<span class="tcount" id="cnt-today"></span></div>
+            <button class="addpill ghostpill press" id="histBtn" aria-label="Done history"><svg><use href="#i-clock"/></svg>Done</button>
+            <button class="addpill press" data-add="today"><svg><use href="#i-plus"/></svg>Add</button>
+          </div>
+          <div class="tbody" id="body-today"></div>
+        </section>
+        <section class="glass tcard twork" data-list="work" aria-label="Work">
+          <div class="cardhead">
+            <div class="rtitle">Work<span class="tcount" id="cnt-work"></span></div>
+            <button class="addpill press" data-add="work"><svg><use href="#i-plus"/></svg>Add</button>
+          </div>
+          <div class="tbody" id="body-work"></div>
+        </section>
+        <div class="tlists" id="tlists"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-food" style="display:none"></section>
+
+    <section class="view" id="view-soon" style="display:none">
+      <div class="soon"><div class="glass"><h2 id="soonTitle">To-do</h2><p>This page comes next.</p></div></div>
+    </section>
+  </main>
+</div>
+
+<div class="scrim" id="scrim" aria-hidden="true"></div>
+<div class="pop" id="pop" role="dialog" aria-label="Notifications">
+  <h2 class="poph">Notifications</h2>
+  <div class="note"><div class="nico" style="color:var(--amber)"><svg><use href="#i-air"/></svg></div><div><b>Living room CO₂ is rising</b><span>1,080 ppm · open a window for 10 minutes</span></div></div>
+  <div class="note"><div class="nico" style="color:var(--cyan)"><svg><use href="#i-cal"/></svg></div><div><b>Dentist check-up is due</b><span>Last visit was 6 months ago</span></div></div>
+  <div class="note"><div class="nico" style="color:var(--rose)"><svg><use href="#i-cycle"/></svg></div><div><b>Ovulation window soon</b><span>In about 2 days</span></div></div>
+</div>
+<div class="wsheet" id="wsheet" role="dialog" aria-label="Weather details"></div>
+<div class="asheet" id="asheet" role="dialog" aria-label="Add a to-do">
+  <input id="aText" type="text" placeholder="What needs doing?" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+  <textarea id="aNotes" rows="2" placeholder="Notes" aria-label="Notes"></textarea>
+  <div class="achips" id="achips"></div>
+  <div class="aopts"><div class="rpick" id="aPick"></div><button class="achip pinchip" id="aToday" type="button"></button></div>
+  <div class="arow"><button class="abtn press" id="aCancel">Cancel</button><button class="abtn go press" id="aAdd">Add</button></div>
+</div>
+<div class="asheet isheet" id="isheet" role="dialog" aria-label="Edit to-do">
+  <input id="iText" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" aria-label="To-do">
+  <textarea id="iNotes" rows="3" placeholder="Notes" aria-label="Notes"></textarea>
+  <div class="rpick" id="iPick"></div>
+  <div class="arow"><button class="abtn del press" id="iDelete">Delete</button><span style="flex:1"></span><button class="abtn go press" id="iDone">Done</button></div>
+</div>
+<div class="asheet hsheet" id="hsheet" role="dialog" aria-label="Done history">
+  <div class="hhead">Done<button class="abtn press" id="hClose">Close</button></div>
+  <div class="hlist" id="hList"></div>
+</div>
+<div class="tline" id="tline"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= springs (Apple damping + response) ================= */
+// One spring per element+key. Retargeting keeps the live value and velocity, so motion is interruptible.
+const springs = new WeakMap();
+function spring(el, key, to, {damping = 1, response = 0.35, from, velocity, apply, done} = {}) {
+  let map = springs.get(el); if (!map) springs.set(el, map = {});
+  let s = map[key];
+  if (!s) s = map[key] = {x: from ?? to, v: 0, raf: 0};
+  if (from !== undefined && !s.raf) s.x = from;
+  if (velocity !== undefined) s.v = velocity;
+  s.to = to; s.apply = apply; s.done = done;
+  if (reduceMotion) { cancelAnimationFrame(s.raf); s.raf = 0; s.x = to; s.v = 0; apply(to); done && done(); return; }
+  const k = Math.pow(2 * Math.PI / response, 2), c = 4 * Math.PI * damping / response;
+  s.k = k; s.c = c;
+  if (s.raf) return;
+  let last = performance.now();
+  const step = now => {
+    let dt = Math.min(0.064, (now - last) / 1000); last = now;
+    const n = Math.max(1, Math.ceil(dt / 0.004)), h = dt / n;
+    for (let i = 0; i < n; i++) { const a = -s.k * (s.x - s.to) - s.c * s.v; s.v += a * h; s.x += s.v * h; }
+    s.apply(s.x);
+    if (Math.abs(s.v) < 0.001 && Math.abs(s.x - s.to) < 0.0005) {
+      s.x = s.to; s.v = 0; s.apply(s.to); s.raf = 0; const d = s.done; s.done = null; d && d(); return;
+    }
+    s.raf = requestAnimationFrame(step);
+  };
+  s.raf = requestAnimationFrame(step);
+}
+const setScale = el => v => el.style.transform = `scale(${v})`;
+// 1) pulse to confirm: a quick swell and settle on the thing that just changed
+function pulse(el, amount = 1.6) {
+  if (!el) return;
+  spring(el, 'pulse', 1, {from: 1, velocity: amount, damping: 0.42, response: 0.32, apply: v => el.style.transform = `scale(${v})`});
+}
+// 3) crossfade with blur: the old content blurs out, the new one blurs in (interruptible: one progress spring)
+function crossfade(el, update) {
+  let swapped = false;
+  spring(el, 'xf', 1, {from: 0, damping: 1, response: 0.28, apply: v => {
+    if (v >= 0.5 && !swapped) { swapped = true; update(); }
+    const d = Math.min(1, Math.abs(v - 0.5) * 2); // 1 at the ends, 0 in the middle
+    el.style.opacity = d; el.style.filter = d > 0.98 ? '' : `blur(${(1 - d) * 5}px)`; el.style.transform = `scale(${0.82 + 0.18 * d})`;
+  }, done: () => { if (!swapped) update(); el.style.filter = ''; el.style.opacity = 1; el.style.transform = ''; }});
+  if (reduceMotion) update();
+}
+
+/* ================= storage ================= */
+const KEY = 'home-panel-v1';
+let store = {};
+try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+store.done ||= {}; store.subs ||= {}; store.workouts ||= {}; store.wOverride ||= {}; store.controls ||= {};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+
+/* ================= dates (day flips at 4am) ================= */
+const DAY = 86400000;
+const pad = n => String(n).padStart(2, '0');
+const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const fromKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const todayKey = () => keyOf(new Date(Date.now() - 4 * 3600000));
+const addDays = (k, n) => { const d = fromKey(k); d.setDate(d.getDate() + n); return keyOf(d); };
+const diffDays = (a, b) => Math.round((fromKey(a) - fromKey(b)) / DAY);
+const isoDow = k => ((fromKey(k).getDay() + 6) % 7) + 1; // Mon=1..Sun=7
+let viewKey = todayKey();
+
+/* ================= routines ================= */
+// The real list is personal, so it is NOT in this page (the page is public on the web). It lives in the
+// signed-in account: localStorage 'home-config-v1' = { routines: [...], place: {name, lat, lon} }, synced
+// through home_state like the rest (shared/sync.js). Signed out, or before the first sync, the sample below shows.
+// slot: 1 morning, 2 anytime, 3 evening. days: 'daily' or ISO weekdays [1..7]; or every N days from anchor.
+const HOME_CFG = (() => { try { return JSON.parse(localStorage.getItem('home-config-v1')) || {}; } catch (e) { return {}; } })();
+const SAMPLE_ROUTINES = [
+  {id:'s-face-am', icon:'sunrise', name:'Morning skincare', detail:'Cleanse + SPF', slot:1, days:'daily'},
+  {id:'s-serum', icon:'bottle', name:'Face serum', slot:1, days:[1,3,5]},
+  {id:'s-multi', icon:'capsule', name:'Multivitamin', detail:'1 tablet', slot:1, days:'daily'},
+  {id:'s-vitd', icon:'sun', name:'Vitamin D', slot:1, every:2, anchor:'2026-12-01'},
+  {id:'s-handcream', icon:'tube', name:'Hand cream', slot:2, days:'daily', bonus:true},
+  {id:'reset', icon:'sparkle', name:'Reset day', slot:2, reset:true, subs:[['nails','Nails'],['tongue','Tongue scraper'],['ears','Ears'],['shave','Shave'],['scrub','Body scrub']]},
+  {id:'s-cleanse-pm', icon:'drop', name:'Cleanse', slot:3, days:'daily'},
+  {id:'s-night', icon:'tube', name:'Night cream', slot:3, days:'daily'},
+  {id:'s-floss', icon:'tooth', name:'Floss', slot:3, days:'daily'},
+];
+const ROUTINES = Array.isArray(HOME_CFG.routines) && HOME_CFG.routines.length ? HOME_CFG.routines : SAMPLE_ROUTINES;
+// weather place: from the account too; a sample city until then
+const PLACE = HOME_CFG.place && HOME_CFG.place.lat != null ? HOME_CFG.place : {name: 'Beirut', lat: 33.89, lon: 35.50};
+const isDone = (k, id) => !!(store.done[k] && store.done[k][id]);
+const setDone = (k, id, v) => { store.done[k] ||= {}; if (v) store.done[k][id] = Date.now(); else delete store.done[k][id]; save(); };
+
+function resetDue(k) {
+  // Due from Sunday; rolls forward each day until it's done.
+  const dow = isoDow(k); const sunday = addDays(k, -(dow % 7)); // Sunday on/before k
+  for (let d = sunday; d < k; d = addDays(d, 1)) if (isDone(d, 'reset')) return null;
+  return k === sunday ? 'due' : 'carry';
+}
+function routinesFor(k) {
+  const dow = isoDow(k);
+  return ROUTINES.filter(r => {
+    if (r.reset) { r._carry = resetDue(k) === 'carry'; return resetDue(k) !== null; }
+    if (r.every) return ((diffDays(k, r.anchor) % r.every) + r.every) % r.every === 0;
+    return r.days === 'daily' || r.days.includes(dow);
+  }).sort((a, b) => (a.bonus ? 1 : 0) - (b.bonus ? 1 : 0)); // optional ones always come last
+}
+const whenLabel = s => s === 1 ? 'AM' : s === 3 ? 'PM' : '';
+
+/* ================= render routines ================= */
+const rlist = document.getElementById('rlist');
+const donelist = document.getElementById('donelist');
+const doneToggle = document.getElementById('doneToggle');
+const batchBtn = document.getElementById('batchBtn');
+let doneOpen = false;
+
+const subDone = (k, id, sid) => !!(store.subs[k] && store.subs[k][id] && store.subs[k][id][sid]);
+function setSub(k, id, sid, v) { store.subs[k] ||= {}; store.subs[k][id] ||= {}; if (v) store.subs[k][id][sid] = 1; else delete store.subs[k][id][sid]; save(); }
+const subsLeft = (k, r) => r.subs.filter(([sid]) => !subDone(k, r.id, sid));
+
+// A routine with mini tasks: tap opens it, tick the mini tasks one by one, the last one closes the whole thing
+function groupEl(r) {
+  const k = viewKey;
+  const wrap = document.createElement('div'); wrap.className = 'rwrap'; wrap.dataset.id = r.id;
+  const card = document.createElement('div'); card.className = 'rgroup' + (r._carry ? ' carry' : '');
+  const head = document.createElement('button'); head.className = 'ritem rhead';
+  const subtitle = () => { const left = subsLeft(k, r).length, total = r.subs.length;
+    return (r._carry ? 'From Sunday · ' : '') + (left === total ? `${total} to do` : `${total - left} of ${total} done`); };
+  const pct = () => 1 - subsLeft(k, r).length / r.subs.length;
+  head.innerHTML = `<span class="check prog"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" /></svg></span>
+    <span class="ricon"><svg><use href="#r-${r.icon}"/></svg></span>
+    <span class="rtext"><span class="rname">${r.name}</span><div class="rdetail"></div></span>
+    <span class="chev"><svg viewBox="0 0 24 24"><use href="#i-right"/></svg></span>`;
+  const paintHead = () => { head.querySelector('.rdetail').textContent = subtitle();
+    head.querySelector('.prog circle').style.strokeDashoffset = 81.7 * (1 - pct()); };
+  const list = document.createElement('div'); list.className = 'subs';
+  const inner = document.createElement('div'); inner.className = 'subsin'; list.appendChild(inner);
+  subsLeft(k, r).forEach(([sid, label]) => {
+    const sw = document.createElement('div'); sw.className = 'subwrap';
+    const b = document.createElement('button'); b.className = 'sub';
+    b.innerHTML = `<span class="check sm"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></span><span>${label}</span>`;
+    sw.appendChild(b); inner.appendChild(sw);
+    b.addEventListener('pointerdown', () => spring(b, 's', 0.97, {damping: 1, response: 0.18, apply: setScale(b)}));
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => spring(b, 's', 1, {damping: 0.7, response: 0.32, apply: setScale(b)})));
+    b.addEventListener('click', () => {
+      if (b.classList.contains('ticked')) return;
+      b.classList.add('ticked'); setSub(k, r.id, sid, true); paintHead(); pulse(b.querySelector('.check')); pulse(head.querySelector('.check'), 1);
+      setTimeout(() => {
+        const h = sw.offsetHeight; sw.style.height = h + 'px';
+        spring(b, 'o', 0, {from: 1, damping: 1, response: 0.26, apply: v => b.style.opacity = Math.max(0, v)});
+        spring(sw, 'h', 0, {from: h, damping: 1, response: 0.34, apply: v => { sw.style.height = Math.max(0, v) + 'px'; if (open) list.style.height = inner.offsetHeight + 'px'; }, done: () => {
+          sw.remove();
+          if (!subsLeft(k, r).length) { // all mini tasks done → the whole routine is done
+            head.classList.add('ticked'); setDone(k, r.id, true);
+            setTimeout(() => foldAway(wrap, card), 360);
+          }
+        }});
+      }, 380);
+    });
+  });
+  let open = false;
+  head.addEventListener('pointerdown', () => spring(head, 's', 0.98, {damping: 1, response: 0.18, apply: setScale(head)}));
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => head.addEventListener(ev, () => spring(head, 's', 1, {damping: 0.7, response: 0.32, apply: setScale(head)})));
+  head.addEventListener('click', () => {
+    open = !open; card.classList.toggle('open', open); head.setAttribute('aria-expanded', open);
+    spring(list, 'h', open ? inner.offsetHeight : 0, {from: list.offsetHeight, damping: open ? 0.86 : 1, response: 0.38, apply: v => list.style.height = Math.max(0, v) + 'px'});
+  });
+  head.setAttribute('aria-expanded', 'false');
+  card.append(head, list); wrap.appendChild(card); paintHead();
+  return wrap;
+}
+
+function itemEl(r) {
+  if (r.subs) return groupEl(r);
+  const wrap = document.createElement('div'); wrap.className = 'rwrap'; wrap.dataset.id = r.id;
+  const b = document.createElement('button');
+  b.className = 'ritem' + (r.bonus ? ' bonus' : '') + (r._carry ? ' carry' : '');
+  const detail = r._carry ? 'Carried over from Sunday' : (r.detail || '');
+  b.innerHTML = `<span class="check"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></span>
+    <span class="ricon"><svg><use href="#r-${r.icon}"/></svg></span>
+    <span class="rtext"><span class="rname">${r.name}</span>${detail ? `<div class="rdetail">${detail}</div>` : ''}</span>
+    <span class="rwhen">${whenLabel(r.slot)}</span>`;
+  wrap.appendChild(b);
+  attachTap(b, wrap, r);
+  return wrap;
+}
+
+function renderRoutines() {
+  const k = viewKey;
+  const items = routinesFor(k);
+  const open = items.filter(r => !isDone(k, r.id));
+  const done = items.filter(r => isDone(k, r.id));
+  rlist.innerHTML = '';
+  open.forEach(r => rlist.appendChild(itemEl(r)));
+  renderDone(done, false);
+  updateMeta(items);
+}
+
+function renderDone(done, animate = true) {
+  donelist.innerHTML = '';
+  done.sort((a, b) => (a.bonus ? 1 : 0) - (b.bonus ? 1 : 0) || ROUTINES.indexOf(a) - ROUTINES.indexOf(b)).forEach(r => {
+    const d = document.createElement('button'); d.className = 'doneitem';
+    d.innerHTML = `<span class="mini"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></span>${r.name}<span class="undo">Undo</span>`;
+    d.onclick = () => undo(r);
+    donelist.appendChild(d);
+  });
+  document.getElementById('doneLabel').textContent = done.length ? `Done · ${done.length}` : 'Done';
+  document.getElementById('donebar').style.display = done.length ? '' : 'none';
+  if (!done.length) doneOpen = false;
+  setDoneHeight(animate);
+}
+function setDoneHeight(animate) {
+  doneToggle.setAttribute('aria-expanded', doneOpen);
+  const target = doneOpen ? Math.min(donelist.scrollHeight, 220) : 0;
+  donelist.style.overflowY = doneOpen && donelist.scrollHeight > 220 ? 'auto' : 'hidden';
+  if (!animate) { donelist.style.height = target + 'px'; return; }
+  spring(donelist, 'h', target, {from: donelist.offsetHeight, damping: 1, response: 0.35, apply: v => donelist.style.height = Math.max(0, v) + 'px'});
+}
+doneToggle.onclick = () => { doneOpen = !doneOpen; setDoneHeight(true); };
+
+function updateMeta(items = routinesFor(viewKey)) {
+  const open = items.filter(r => !isDone(viewKey, r.id));
+  const left = open.filter(r => !r.bonus).length;
+  document.getElementById('rcount').textContent = left ? `${left} left` : (open.length ? 'Only optional left' : 'All done');
+  const morning = open.some(r => r.slot === 1), evening = open.some(r => r.slot === 3);
+  batchBtn.hidden = !(morning || evening);
+  batchBtn.textContent = morning ? 'Morning done' : 'Evening done';
+  batchBtn.dataset.slot = morning ? 1 : 3;
+  const all = open.length === 0;
+  document.getElementById('alldone').classList.toggle('show', all);
+  rlist.style.display = all ? 'none' : '';
+}
+
+/* tap: feedback on press, commit on release, fold away; tapping again before it folds cancels */
+function attachTap(b, wrap, r) {
+  let pending = null, startY = 0, startX = 0, moved = false, pressed = false;
+  b.addEventListener('pointerdown', e => {
+    pressed = true; moved = false; startX = e.clientX; startY = e.clientY;
+    spring(b, 's', 0.97, {damping: 1, response: 0.18, apply: setScale(b)});
+  });
+  b.addEventListener('pointermove', e => {
+    if (pressed && !moved && Math.hypot(e.clientX - startX, e.clientY - startY) > 10) {
+      moved = true; spring(b, 's', 1, {damping: 1, response: 0.3, apply: setScale(b)});
+    }
+  });
+  const release = () => { if (!pressed) return; pressed = false; spring(b, 's', 1, {damping: 0.7, response: 0.32, apply: setScale(b)}); };
+  b.addEventListener('pointercancel', () => { pressed = false; moved = true; release(); });
+  b.addEventListener('pointerleave', () => { if (pressed) { moved = true; release(); } });
+  b.addEventListener('pointerup', () => {
+    const wasMove = moved; release();
+    if (wasMove) return;
+    if (pending) { // second tap = changed my mind
+      clearTimeout(pending); pending = null; b.classList.remove('ticked'); setDone(viewKey, r.id, false); updateMeta(); return;
+    }
+    b.classList.add('ticked'); pulse(b.querySelector('.check'));
+    setDone(viewKey, r.id, true);
+    pending = setTimeout(() => { pending = null; foldAway(wrap, b); }, 520);
+  });
+}
+
+function foldAway(wrap, b, delay = 0) {
+  setTimeout(() => {
+    const h = wrap.offsetHeight;
+    wrap.style.height = h + 'px';
+    b.style.transformOrigin = '50% 0';
+    spring(b, 'o', 0, {from: 1, damping: 1, response: 0.28, apply: v => b.style.opacity = Math.max(0, v)});
+    spring(b, 's', 0.92, {damping: 1, response: 0.3, apply: setScale(b)});
+    spring(wrap, 'h', 0, {from: h, damping: 1, response: 0.38, apply: v => wrap.style.height = Math.max(0, v) + 'px', done: () => {
+      wrap.remove();
+      const items = routinesFor(viewKey);
+      renderDone(items.filter(x => isDone(viewKey, x.id)));
+      updateMeta(items);
+    }});
+  }, delay);
+}
+
+function undo(r) {
+  setDone(viewKey, r.id, false);
+  if (r.subs && store.subs[viewKey]) { delete store.subs[viewKey][r.id]; save(); }
+  const items = routinesFor(viewKey);
+  const open = items.filter(x => !isDone(viewKey, x.id));
+  updateMeta(items);
+  const wrap = itemEl(r);
+  const next = open.slice(open.indexOf(r) + 1).map(x => rlist.querySelector(`[data-id="${x.id}"]`)).find(Boolean);
+  rlist.insertBefore(wrap, next || null);
+  const b = wrap.firstChild;
+  const h = wrap.scrollHeight;
+  wrap.style.height = '0px'; b.style.opacity = 0; b.style.transform = 'scale(.92)'; b.style.transformOrigin = '50% 0';
+  // emerges the way it left: grows back into place
+  spring(wrap, 'h', h, {from: 0, damping: 1, response: 0.38, apply: v => wrap.style.height = Math.max(0, v) + 'px', done: () => wrap.style.height = ''});
+  spring(b, 'o', 1, {from: 0, damping: 1, response: 0.3, apply: v => b.style.opacity = v});
+  spring(b, 's', 1, {from: 0.92, damping: 1, response: 0.32, apply: setScale(b)});
+  renderDone(items.filter(x => isDone(viewKey, x.id)));
+}
+
+batchBtn.addEventListener('click', () => {
+  const slot = Number(batchBtn.dataset.slot);
+  const wraps = [...rlist.querySelectorAll('.rwrap')];
+  let i = 0;
+  wraps.forEach(w => {
+    const r = ROUTINES.find(x => x.id === w.dataset.id);
+    if (r.slot !== slot) return;
+    const b = w.firstChild;
+    setDone(viewKey, r.id, true);
+    setTimeout(() => b.classList.add('ticked'), i * 60);
+    foldAway(w, b, 380 + i * 60);
+    i++;
+  });
+  updateMeta();
+});
+
+/* routines list: soft fade at the bottom only while there's more below */
+const fadeList = () => rlist.classList.toggle('more', rlist.scrollTop + rlist.clientHeight < rlist.scrollHeight - 6);
+rlist.addEventListener('scroll', fadeList, {passive: true});
+new ResizeObserver(fadeList).observe(rlist);
+new MutationObserver(() => requestAnimationFrame(fadeList)).observe(rlist, {childList: true, subtree: true, attributes: true, attributeFilter: ['style']});
+
+/* ================= day navigation ================= */
+const dayName = document.getElementById('dayName'), dateSub = document.getElementById('dateSub');
+function renderDate() {
+  const d = fromKey(viewKey), t = todayKey();
+  const diff = diffDays(viewKey, t);
+  const wd = d.toLocaleDateString('en-GB', {weekday: 'long'});
+  const md = d.toLocaleDateString('en-GB', {day: 'numeric', month: 'long'});
+  dayName.textContent = diff === 0 ? wd : diff === -1 ? 'Yesterday' : wd;
+  dateSub.textContent = diff === 0 ? md : md + (diff === -1 ? ` · ${wd}` : '');
+  document.getElementById('nextDay').disabled = diff >= 0;
+  document.getElementById('backToday').classList.toggle('show', diff !== 0);
+  window.homeViewKey = viewKey; dispatchEvent(new CustomEvent('homeday', {detail: viewKey})); // Food follows the same day
+}
+function goDay(n, fromX, vel) {
+  const target = n === 0 ? todayKey() : addDays(viewKey, n);
+  if (diffDays(target, todayKey()) > 0) return;
+  viewKey = target;
+  const view = document.querySelector('.day');
+  // slide in from the side we're travelling toward; quick and calm
+  const dir = n === 0 ? 1 : Math.sign(n);
+  // the new day comes in from the side the finger was moving away from, carrying its speed
+  const from = fromX !== undefined ? -Math.sign(fromX) * 60 : dir * 24;
+  spring(view, 'x', 0, {from, velocity: vel !== undefined ? vel * 0.3 : undefined, damping: 1, response: 0.35, apply: v => { view.style.transform = `translateX(${v}px)`; view.style.opacity = 1 - Math.min(1, Math.abs(v) / 120); }});
+  renderDate(); renderRoutines(); renderWorkout(); renderWeek();
+}
+window.homeGoTo = k => { if (diffDays(k, todayKey()) > 0) return; viewKey = k; renderDate(); renderRoutines(); renderWorkout(); renderWeek(); }; // Food → Days: "Add food" on a past day
+// 4) swipe the page left/right to change day; past today it stretches and springs back
+(() => {
+  const view = document.querySelector('.day');
+  let x0 = 0, y0 = 0, t0 = 0, dx = 0, mode = null, hist = [];
+  const rubber = (o, dim = 400, c = 0.55) => (o * dim * c) / (dim + c * Math.abs(o));
+  const setX = v => { view.style.transform = `translateX(${v}px)`; view.style.opacity = 1 - Math.min(0.5, Math.abs(v) / 700); };
+  view.addEventListener('pointerdown', e => { if (e.target.closest('.plist, .pbox, .pad.big')) { mode = null; return; } x0 = e.clientX; y0 = e.clientY; dx = 0; mode = 'maybe'; hist = [[e.timeStamp, e.clientX]]; });
+  addEventListener('pointermove', e => {
+    if (!mode) return;
+    const mx = e.clientX - x0, my = e.clientY - y0;
+    if (mode === 'maybe') {
+      if (Math.abs(my) > 12 && Math.abs(my) > Math.abs(mx)) { mode = null; return; } // it's a scroll
+      if (Math.abs(mx) > 12) { mode = 'drag'; x0 = e.clientX - Math.sign(mx) * 12; view.dataset.dragging = '1'; }
+      else return;
+    }
+    const raw = e.clientX - x0;
+    const atToday = diffDays(viewKey, todayKey()) >= 0;
+    dx = raw < 0 && atToday ? rubber(raw) : raw; // nothing after today: resist
+    hist.push([e.timeStamp, e.clientX]); if (hist.length > 5) hist.shift();
+    spring(view, 'x', dx, {from: dx, apply: setX});
+  });
+  const end = () => {
+    if (mode !== 'drag') { mode = null; return; }
+    mode = null;
+    const [ta, xa] = hist[0], [tb, xb] = hist[hist.length - 1];
+    const vel = tb > ta ? (xb - xa) / (tb - ta) * 1000 : 0; // px/s
+    const projected = dx + (vel / 1000) * 0.99 / (1 - 0.99);  // where the flick was heading
+    const atToday = diffDays(viewKey, todayKey()) >= 0;
+    setTimeout(() => delete view.dataset.dragging, 0);
+    if (projected > 140) goDay(-1, dx, vel);
+    else if (projected < -140 && !atToday) goDay(1, dx, vel);
+    else spring(view, 'x', 0, {from: dx, velocity: vel, damping: 0.8, response: 0.35, apply: setX});
+  };
+  addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  // a drag is not a tap: swallow the click that follows it
+  view.addEventListener('click', e => { if (view.dataset.dragging) { e.stopPropagation(); e.preventDefault(); } }, true);
+})();
+document.getElementById('prevDay').onclick = () => goDay(-1);
+document.getElementById('nextDay').onclick = () => goDay(1);
+document.getElementById('backToday').onclick = () => goDay(0);
+
+/* ================= workout: Push / Pull / Legs ================= */
+const ROT = ['Push', 'Pull', 'Legs'];
+function plannedFor(k) {
+  if (store.wOverride[k]) return store.wOverride[k];
+  const before = Object.keys(store.workouts).filter(d => d < k).sort();
+  if (!before.length) return 'Legs';
+  const last = store.workouts[before[before.length - 1]];
+  return ROT[(ROT.indexOf(last) + 1) % 3];
+}
+const wBtn = document.getElementById('wBtn');
+// workout ring: empty track until you tap it, then it closes in the blue → teal gradient (like steps closing at 10,000)
+let wFill = 0;
+function paintWorkoutRing(f) {
+  document.getElementById('wRing').innerHTML = ringSvg(
+    `<defs><linearGradient id="gWork" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${RS}" y2="${RS}"><stop offset="0" stop-color="#3d8bff"/><stop offset="1" stop-color="#2fd5b0"/></linearGradient></defs>` +
+    track('#3d8bff', .2) + (f > 0.002 ? `<circle cx="${RS/2}" cy="${RS/2}" r="${RR}" fill="none" stroke="url(#gWork)" stroke-width="${SW}" stroke-linecap="round" stroke-dasharray="${Math.max(.01, f * RC - (f < .999 ? SW : 0))} ${RC}" stroke-dashoffset="${-(f < .999 ? SW/2 : 0)}"/>` : ''));
+}
+function renderWorkout(animate = false) {
+  const logged = store.workouts[viewKey];
+  const wname = logged || plannedFor(viewKey);
+  document.getElementById('wName').textContent = wname;
+  paintFigure(wname);
+  wBtn.classList.toggle('logged', !!logged);
+  wBtn.setAttribute('aria-label', `${wname} workout, ${logged ? 'done' : 'not done yet'}. Tap to ${logged ? 'undo' : 'mark done'}`);
+  const target = logged ? 1 : 0;
+  if (animate) spring(wBtn, 'f', target, {from: wFill, damping: 1, response: 0.6, apply: v => { wFill = Math.max(0, Math.min(1, v)); paintWorkoutRing(wFill); }});
+  else { wFill = target; spring(wBtn, 'f', target, {from: target, apply(){}}); paintWorkoutRing(target); }
+  document.getElementById('wSwitch').style.visibility = logged ? 'hidden' : 'visible';
+}
+wBtn.addEventListener('pointerdown', () => spring(wBtn, 's', 0.94, {damping: 1, response: 0.18, apply: setScale(wBtn)}));
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => wBtn.addEventListener(ev, () => spring(wBtn, 's', 1, {damping: 0.7, response: 0.32, apply: setScale(wBtn)})));
+wBtn.addEventListener('click', () => {
+  if (store.workouts[viewKey]) delete store.workouts[viewKey];
+  else store.workouts[viewKey] = plannedFor(viewKey);
+  save(); renderWorkout(true);
+  if (store.workouts[viewKey]) setTimeout(() => pulse(document.getElementById('wRing'), 1.2), 380); // pulse as the ring closes
+});
+document.getElementById('wSwitch').onclick = () => {
+  const cur = plannedFor(viewKey);
+  store.wOverride[viewKey] = ROT[(ROT.indexOf(cur) + 1) % 3]; save();
+  crossfade(document.querySelector('#wBtn .hin'), () => renderWorkout());
+};
+
+function paintFigure(name) { document.getElementById('wFig').innerHTML = `<use href="#fig-${name}"/>`; }
+
+/* ================= health rings (sample numbers until Apple Health is linked) ================= */
+const RS = 88, SW = 8, RR = (RS - SW) / 2 - 1, RC = 2 * Math.PI * RR;
+// an arc along the ring: start + length in px of circumference, from 12 o'clock, round caps included
+const arc = (start, len, color, op = 1) => len < 1 ? '' :
+  `<circle cx="${RS/2}" cy="${RS/2}" r="${RR}" fill="none" stroke="${color}" stroke-opacity="${op}" stroke-width="${SW}" stroke-linecap="round" stroke-dasharray="${Math.max(.01, len - SW)} ${RC}" stroke-dashoffset="${-(start + SW/2)}"/>`;
+const track = (color = '#fff', op = .12) => `<circle cx="${RS/2}" cy="${RS/2}" r="${RR}" fill="none" stroke="${color}" stroke-opacity="${op}" stroke-width="${SW}"/>`;
+const dot = (pos, r, color, op = 1) => { const a = pos / RC * 2 * Math.PI; return `<circle cx="${(RS/2 + RR * Math.cos(a)).toFixed(2)}" cy="${(RS/2 + RR * Math.sin(a)).toFixed(2)}" r="${r}" fill="${color}" fill-opacity="${op}"/>`; };
+const ringSvg = inner => `<svg viewBox="0 0 ${RS} ${RS}" style="transform:rotate(-90deg)">${inner}</svg>`;
+
+// Sleep score, watch-style: a thick ring in three pieces sized by what each part is worth
+// (duration 50 · bedtime 30 · interruptions 20), each piece filled by how well it went
+function drawSleep() {
+  const parts = [{v: 44, max: 50, col: '#64d2ff'}, {v: 24, max: 30, col: '#3e6bff'}, {v: 16, max: 20, col: '#ff9f43'}];
+  const T = 14, r = (RS - T) / 2, C = 2 * Math.PI * r, space = 4; // visible space between pieces
+  const seg = (start, len, col, op) => len <= T ? '' : `<circle cx="${RS/2}" cy="${RS/2}" r="${r}" fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="${T}" stroke-linecap="round" stroke-dasharray="${len - T} ${C}" stroke-dashoffset="${-(start + T/2)}"/>`;
+  let at = space / 2, out = '';
+  parts.forEach(p => { const len = (C - parts.length * space) * p.max / 100; out += seg(at, len, p.col, .22) + seg(at, len * p.v / p.max, p.col, 1); at += len + space; });
+  const score = parts.reduce((a, p) => a + p.v, 0);
+  document.getElementById('ringSleep').innerHTML = ringSvg(out) +
+    `<div class="hin"><svg style="color:#64d2ff"><use href="#i-moon"/></svg><div class="hnum">${score}</div></div>`;
+}
+// Steps, pedometer-style: one ring that closes at 10,000, the number in the middle
+function drawSteps() {
+  const steps = 6240, goal = 10000, col = '#2fd5b0';
+  document.getElementById('ringSteps').innerHTML = ringSvg(track(col, .2) + arc(0, RC * Math.min(1, steps / goal), col)) +
+    `<div class="hin"><svg style="color:${col}"><use href="#i-steps"/></svg><div class="hnum sm">${steps.toLocaleString('en-US')}</div></div>`;
+}
+// Cycle: a dot for every day, today is the big white one; phase shown as its first letter (M F O L, none repeat)
+const PHASES = [
+  {name: 'Menstrual',  letter: 'M', from: 1,  to: 5,  col: '#ff6b8a'},
+  {name: 'Follicular', letter: 'F', from: 6,  to: 13, col: '#ff9ec4'},
+  {name: 'Ovulation',  letter: 'O', from: 14, to: 16, col: '#ffd36b'},
+  {name: 'Luteal',     letter: 'L', from: 17, to: 28, col: '#b79cff'},
+];
+const CYCLE_LEN = 28, cycleDay = 12; // sample until the period app is linked
+function drawCycle() {
+  const ph = PHASES.find(p => cycleDay >= p.from && cycleDay <= p.to);
+  let out = '';
+  for (let d = 1; d <= CYCLE_LEN; d++) {
+    const p = PHASES.find(x => d >= x.from && d <= x.to), pos = RC * (d - .5) / CYCLE_LEN;
+    out += d === cycleDay ? dot(pos, 5, '#fff') : dot(pos, 2.8, p.col, d < cycleDay ? 1 : .3);
+  }
+  const el = document.getElementById('ringCycle');
+  el.setAttribute('aria-label', `Cycle day ${cycleDay}, ${ph.name.toLowerCase()} phase`);
+  el.innerHTML = ringSvg(out) + `<div class="hin"><div class="hletter" style="color:${ph.col}">${ph.letter}</div><div class="hnum">${cycleDay}</div></div>`;
+}
+
+/* ================= weather (the account's place, live from Open-Meteo) ================= */
+const iconFor = c => c === 0 ? 'w-sun' : c <= 2 ? 'w-part' : c === 3 ? 'w-cloud' : c <= 48 ? 'w-fog' : c <= 67 || (c >= 80 && c <= 82) ? 'w-rain' : c <= 77 || c === 85 || c === 86 ? 'w-snow' : 'w-storm';
+let wx = null, weekDays = [];
+const WDESC = c => c === 0 ? 'Clear' : c <= 2 ? 'Partly cloudy' : c === 3 ? 'Cloudy' : c <= 48 ? 'Foggy' : c <= 57 ? 'Drizzle' : c <= 67 || (c >= 80 && c <= 82) ? 'Rain' : c <= 77 || c === 85 || c === 86 ? 'Snow' : 'Thunderstorms';
+const wsheet = document.getElementById('wsheet');
+let sheetOpen = false;
+const scrim = document.getElementById('scrim');
+function setScrim() {
+  const on = popOpen || sheetOpen || addOpen || itemOpen || histOpen || padBig; // only ever called after everything is set up
+  scrim.classList.toggle('on', on);
+  spring(scrim, 'o', on ? 1 : 0, {damping: 1, response: 0.3, apply: v => scrim.style.opacity = Math.max(0, Math.min(1, v))});
+}
+function setSheet(open, fromEl) {
+  sheetOpen = open; wsheet.classList.toggle('open', open);
+  if (open && fromEl) { // sits in the middle of the screen, but grows out of the day that was tapped
+    const r = fromEl.getBoundingClientRect(), w = wsheet.offsetWidth, h = wsheet.offsetHeight;
+    const left = (innerWidth - w) / 2, top = Math.max(20, (innerHeight - h) / 2);
+    wsheet.style.left = left + 'px'; wsheet.style.top = top + 'px';
+    wsheet.style.transformOrigin = `${r.left + r.width / 2 - left}px ${r.top + r.height / 2 - top}px`;
+  }
+  setScrim();
+  spring(wsheet, 's', open ? 1 : 0.3, {damping: open ? 0.85 : 1, response: 0.34, apply: v => wsheet.style.transform = `scale(${v})`});
+  spring(wsheet, 'o', open ? 1 : 0, {damping: 1, response: 0.22, apply: v => wsheet.style.opacity = Math.max(0, Math.min(1, v))});
+}
+function openDay(i, el) {
+  const d = weekDays[i]; if (!d) return;
+  const name = d.k === todayKey() ? 'Today' : fromKey(d.k).toLocaleDateString('en-GB', {weekday: 'long'});
+  wsheet.innerHTML = `<div class="wsh-top"><svg><use href="#${iconFor(d.c)}"/></svg><div>
+      <div class="wsh-day">${name} · ${fromKey(d.k).toLocaleDateString('en-GB', {day: 'numeric', month: 'long'})}</div>
+      <div class="wsh-temp">${d.hi}°<span>${d.lo}°</span></div><div class="wsh-sum">${WDESC(d.c)}${wx ? '' : ' · sample'}</div></div></div>
+    <div class="wsh-hours">${d.hours.map(h => `<div><span class="h">${h.h}</span><svg><use href="#${h.night && h.c <= 2 ? 'w-moon' : iconFor(h.c)}"/></svg><span class="v">${h.t}°</span><span class="p">${h.p >= 20 ? h.p + '%' : ''}</span></div>`).join('')}</div>
+    <div class="wsh-facts"><div><b>${d.rain ?? 0}%</b><span>Chance of rain</span></div><div><b>${d.wind} km/h</b><span>Wind</span></div>
+      <div><b>${d.uv}</b><span>UV index</span></div><div><b>${d.rise} · ${d.set}</b><span>Sunrise · sunset</span></div></div>`;
+  setSheet(true, el);
+}
+document.getElementById('week').addEventListener('click', e => { const el = e.target.closest('.wd'); if (el) { e.stopPropagation(); openDay(+el.dataset.i, el); } });
+document.addEventListener('pointerdown', e => { if (sheetOpen && !wsheet.contains(e.target) && !e.target.closest('.wd')) setSheet(false); });
+function renderWeek() {
+  const week = document.getElementById('week');
+  const t = todayKey();
+  let days;
+  if (wx) {
+    const D = wx.daily;
+    days = D.time.map((d, i) => ({k: d, c: D.weather_code[i], hi: Math.round(D.temperature_2m_max[i]), lo: Math.round(D.temperature_2m_min[i]),
+      rain: D.precipitation_probability_max[i], wind: Math.round(D.wind_speed_10m_max[i]), uv: Math.round(D.uv_index_max[i]),
+      rise: D.sunrise[i].slice(11), set: D.sunset[i].slice(11),
+      hours: wx.hourly.time.map((h, j) => ({h, j})).filter(x => x.h.startsWith(d) && +x.h.slice(11, 13) % 3 === 0)
+        .map(({h, j}) => ({h: h.slice(11, 13), t: Math.round(wx.hourly.temperature_2m[j]), c: wx.hourly.weather_code[j], night: !wx.hourly.is_day[j], p: wx.hourly.precipitation_probability[j]}))}));
+    document.getElementById('wNowTemp').textContent = Math.round(wx.current.temperature_2m) + '°';
+    document.getElementById('wNowIcon').innerHTML = `<use href="#${iconFor(wx.current.weather_code)}"/>`;
+    document.getElementById('wPlace').textContent = PLACE.name + ' · now';
+  } else {
+    const sample = [[2,17,11],[3,16,10],[61,14,9],[63,13,8],[2,15,9],[0,17,10],[1,18,11]];
+    days = sample.map((s, i) => ({k: addDays(t, i), c: s[0], hi: s[1], lo: s[2], rain: s[0] > 50 ? 70 : 10, wind: 14, uv: 3, rise: '06:38', set: '16:32',
+      hours: [0,3,6,9,12,15,18,21].map(h => ({h: pad(h), t: Math.round(s[2] + (s[1] - s[2]) * Math.max(0, Math.sin((h - 6) / 12 * Math.PI))), c: s[0], p: s[0] > 50 ? 60 : 5}))}));
+    document.getElementById('wNowTemp').textContent = '15°';
+    document.getElementById('wPlace').textContent = PLACE.name + ' · sample';
+  }
+  weekDays = days;
+  week.innerHTML = days.map((d, i) => {
+    const name = d.k === t ? 'Today' : fromKey(d.k).toLocaleDateString('en-GB', {weekday: 'short'});
+    return `<div class="wd${d.k === viewKey ? ' today' : ''}" data-i="${i}" role="button" tabindex="0" aria-label="${name} weather details"><span class="n">${name}</span><span class="wr"><svg><use href="#${iconFor(d.c)}"/></svg><span class="t">${d.hi}°<span>${d.lo}°</span></span></span></div>`;
+  }).join('');
+}
+fetch(`https://api.open-meteo.com/v1/forecast?latitude=${PLACE.lat}&longitude=${PLACE.lon}&current=temperature_2m,weather_code&hourly=temperature_2m,weather_code,precipitation_probability,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,wind_speed_10m_max,uv_index_max&timezone=Asia%2FBeirut&forecast_days=7`)
+  .then(r => r.ok ? r.json() : Promise.reject()).then(j => { wx = j; renderWeek(); }).catch(() => {});
+
+/* ================= home controls (placeholders) ================= */
+const CONTROLS = [
+  {id:'l-living', kind:'light', name:'Living room', on:'On · 80%', off:'Off', icon:'i-bulb'},
+  {id:'l-bed', kind:'light', name:'Bedroom', on:'On · 40%', off:'Off', icon:'i-bulb'},
+  {id:'scene', kind:'light', name:'Evening scene', on:'Active', off:'Tap to set', icon:'i-scene'},
+  {id:'ac-living', kind:'ac', mode:'heat', name:'Living room AC', on:'Heating · 23°', off:'Off', icon:'i-ac'},
+  {id:'ac-bed', kind:'ac', mode:'heat', name:'Bedroom AC', on:'Heating · 21°', off:'Off', icon:'i-ac'},
+  {id:'water', kind:'water', name:'Hot water', on:'Heating', off:'Off', icon:'i-flame'},
+];
+const controlsEl = document.getElementById('controls');
+CONTROLS.forEach(c => {
+  const b = document.createElement('button'); b.className = 'ctl'; b.dataset.kind = c.kind; if (c.mode) b.dataset.mode = c.mode;
+  b.innerHTML = `<span class="cico"><svg><use href="#${c.icon}"/></svg></span><span><div class="cname">${c.name}</div><div class="cstate"></div></span>`;
+  const st = b.querySelector('.cstate');
+  const paint = (fade = true) => {
+    const on = !!store.controls[c.id];
+    b.classList.toggle('on', on);
+    if (fade) crossfade(st, () => st.textContent = on ? c.on : c.off); else st.textContent = on ? c.on : c.off;
+  };
+  paint(false);
+  b.addEventListener('pointerdown', () => spring(b, 's', 0.95, {damping: 1, response: 0.18, apply: setScale(b)}));
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => spring(b, 's', 1, {damping: 0.7, response: 0.32, apply: setScale(b)})));
+  b.addEventListener('click', () => { store.controls[c.id] = !store.controls[c.id]; save(); paint(); if (store.controls[c.id]) pulse(b.querySelector('.cico')); });
+  controlsEl.appendChild(b);
+});
+
+/* ================= air (sample until the Aranet sensors are linked) ================= */
+// green good, amber so-so, soft red poor. Where the lines come from:
+//  CO₂: the Aranet4's own colour bands (green under 1000, yellow 1000–1400, red above 1400), so the panel and the sensor agree
+//  Humidity: US EPA, keep it 30–50%, never above 60% (mould); under 30% is dry
+//  Temp: WHO housing guidance, at least 18° in cold weather; above 24° is warm
+const AIR = [{name: 'Living room', icon: 'i-sofa', co2: 1080, hum: 52, temp: 21.5}, {name: 'Bedroom', icon: 'i-bed', co2: 640, hum: 46, temp: 19.5}];
+const SCALES = {
+  co2:  {min: 400, max: 1800, zones: [[400, 1000, 'good'], [1000, 1400, 'fair'], [1400, 1800, 'poor']]},
+  hum:  {min: 15,  max: 75,   zones: [[15, 30, 'fair'], [30, 50, 'good'], [50, 60, 'fair'], [60, 75, 'poor']]},
+  temp: {min: 12,  max: 30,   zones: [[12, 16, 'poor'], [16, 18, 'fair'], [18, 24, 'good'], [24, 27, 'fair'], [27, 30, 'poor']]},
+};
+const levelOf = (k, v) => (SCALES[k].zones.find(([a, b]) => v >= a && v < b) || SCALES[k].zones[v < SCALES[k].min ? 0 : SCALES[k].zones.length - 1])[2];
+const ZCOL = {good: '#5fd98f', fair: '#ffc46b', poor: '#ff7b7b'};
+const zoneBar = (k, v) => { const S = SCALES[k], span = S.max - S.min, pct = x => (x - S.min) / span * 100;
+  const pos = Math.max(0, Math.min(1, (v - S.min) / span)) * 100;
+  const [ga, gb] = S.zones.find(z => z[2] === 'good');
+  return `<div class="zone"><i style="left:${pct(ga)}%;width:${pct(gb) - pct(ga)}%"></i><b style="left:${pos}%;background:${ZCOL[levelOf(k, v)]}"></b></div>`; };
+const metric = (k, v, txt, unit, label) => `<div class="metric"><div class="mv ${levelOf(k, v)}">${txt}<small>${unit}</small></div><div class="ml">${label}</div>${zoneBar(k, v)}</div>`;
+document.getElementById('air').innerHTML = AIR.map(r => `<div class="room">
+  <svg class="roomico" role="img" aria-label="${r.name}"><use href="#${r.icon}"/></svg>
+  <div class="metrics">${metric('co2', r.co2, r.co2, 'ppm', 'CO₂')}${metric('hum', r.hum, r.hum, '%', 'Humidity')}${metric('temp', r.temp, r.temp.toFixed(1), '°', 'Temp')}</div></div>`).join('');
+
+/* ================= plants (sample list; tap a plant when you've watered it) ================= */
+// The ring is how much time is left until the next watering: full = just watered, empty = water today.
+// Green while there's plenty of time, amber in the last stretch, soft red on the day.
+if (!store.plants) {
+  const t = todayKey(), ago = n => addDays(t, -n);
+  store.plants = [
+    {id: 'pothos', name: 'Pothos', icon: 'leafy', every: 5, last: ago(5)},
+    {id: 'basil', name: 'Basil', icon: 'herb', every: 2, last: ago(1)},
+    {id: 'monstera', name: 'Monstera', icon: 'leafy', every: 7, last: ago(2)},
+    {id: 'fig', name: 'Fiddle leaf fig', icon: 'tall', every: 7, last: ago(6)},
+    {id: 'snake', name: 'Snake plant', icon: 'tall', every: 14, last: ago(10)},
+    {id: 'lily', name: 'Peace lily', icon: 'leafy', every: 4, last: ago(1)},
+    {id: 'rosemary', name: 'Rosemary', icon: 'herb', every: 3, last: ago(0)},
+  ];
+  save();
+}
+const PCOL = {good: '#5fd98f', soon: '#ffc46b', due: '#ff7b7b'};
+const PR = 27, PC = 2 * Math.PI * PR;
+const plantLeft = p => p.every - diffDays(todayKey(), p.last); // days until next watering
+function plantState(p) {
+  const left = plantLeft(p), frac = Math.max(0, Math.min(1, left / p.every));
+  const state = left <= 0 ? 'due' : (left === 1 || frac <= 0.34) ? 'soon' : 'good';
+  const txt = left <= 0 ? 'Water today' : left === 1 ? 'Tomorrow' : `In ${left} days`;
+  return {frac, state, txt};
+}
+const plantsEl = document.getElementById('plants');
+plantsEl.innerHTML = `<div class="mhead"><svg><use href="#i-drop"/></svg>Plants</div><div class="plist" id="plist"></div>`;
+function paintRing(el, frac, col) {
+  el.innerHTML = `<circle cx="31" cy="31" r="${PR}" fill="none" stroke="${col}" stroke-opacity=".18" stroke-width="5"/>` +
+    (frac > 0.01 ? `<circle cx="31" cy="31" r="${PR}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${Math.max(0.01, frac * PC - (frac < 0.99 ? 5 : 0))} ${PC}" stroke-dashoffset="${frac < 0.99 ? -2.5 : 0}"/>` : '');
+}
+const fadePlants = () => { const L = document.getElementById('plist'); L.classList.toggle('more', L.scrollLeft + L.clientWidth < L.scrollWidth - 6); };
+// A watered plant folds away where it stands (the ones after it slide over to close the gap),
+// then the row is re-sorted and it fades in at its new place, usually the end.
+function movePlant(b, id) {
+  const w = b.offsetWidth, pad = 6;
+  b.style.pointerEvents = 'none';
+  spring(b, 'o', 0, {from: 1, damping: 1, response: 0.28, apply: v => b.style.opacity = Math.max(0, v)});
+  spring(b, 's', 0.88, {damping: 1, response: 0.3, apply: setScale(b)});
+  let finished = false;
+  const finish = () => { if (finished) return; finished = true; renderPlants(); fadeInPlant(id); };
+  spring(b, 'w', 0, {from: w, damping: 1, response: 0.45, apply: v => {
+    const f = Math.max(0, v) / w;
+    b.style.width = Math.max(0, v) + 'px'; b.style.paddingLeft = b.style.paddingRight = pad * f + 'px'; b.style.marginRight = (f - 1) * 4 + 'px';
+    if (v < 0.5) finish(); // visually closed: no need to wait for the last fraction of a pixel
+  }, done: finish});
+}
+function fadeInPlant(id) {
+  const b = document.querySelector(`.plant[data-id="${id}"]`); if (!b) return;
+  b.style.opacity = 0;
+  spring(b, 'o', 1, {from: 0, damping: 1, response: 0.35, apply: v => b.style.opacity = Math.min(1, v)});
+  spring(b, 's', 1, {from: 0.9, damping: 1, response: 0.35, apply: setScale(b)});
+}
+function renderPlants() {
+  const list = document.getElementById('plist'), keep = list.scrollLeft; list.innerHTML = '';
+  // the thirstiest first
+  [...store.plants].sort((a, b) => plantLeft(a) / a.every - plantLeft(b) / b.every || (a.at || 0) - (b.at || 0)).forEach(p => { // ties: the one watered most recently goes last
+    const b = document.createElement('button'); b.className = 'plant'; b.dataset.id = p.id;
+    b.innerHTML = `<div class="pring"><svg viewBox="0 0 62 62"></svg><div class="pic"><svg><use href="#p-${p.icon}"/></svg></div></div><div class="pname"></div><div class="pnext"></div>`;
+    b.querySelector('.pname').textContent = p.name;
+    const ring = b.querySelector('.pring>svg'), next = b.querySelector('.pnext');
+    let shown = plantState(p).frac;
+    const paint = (frac = plantState(p).frac) => { const s = plantState(p); shown = frac; paintRing(ring, frac, PCOL[s.state]); next.textContent = s.txt; next.style.color = PCOL[s.state]; };
+    paint();
+    b.addEventListener('pointerdown', () => spring(b, 's', 0.96, {damping: 1, response: 0.18, apply: setScale(b)}));
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => spring(b, 's', 1, {damping: 0.7, response: 0.32, apply: setScale(b)})));
+    b.addEventListener('click', () => {
+      const before = p.last; if (before === todayKey()) return; // already watered today
+      const beforeAt = p.at; p.last = todayKey(); p.at = Date.now(); save();
+      // the ring fills back up
+      spring(ring, 'f', 1, {from: shown, damping: 1, response: 0.6, apply: v => paint(Math.max(0, Math.min(1, v)))});
+      setTimeout(() => pulse(b.querySelector('.pic')), 300);
+      const moving = setTimeout(() => movePlant(b, p.id), 850); // once the ring is full, it moves to the back of the line
+      say(`Watered ${p.name}`, () => { clearTimeout(moving); p.last = before; p.at = beforeAt; save(); const el = document.querySelector(`.plant[data-id="${p.id}"]`); el ? movePlant(el, p.id) : renderPlants(); });
+    });
+    list.appendChild(b);
+  });
+  list.scrollLeft = keep; // stay where you'd scrolled to
+  if (!list._fade) { list._fade = 1; list.addEventListener('scroll', fadePlants, {passive: true}); new ResizeObserver(fadePlants).observe(list); }
+  fadePlants();
+}
+
+/* ================= date night (sample) ================= */
+// Any number of planned date nights. The next one is shown big; later ones are listed underneath.
+// One idea at a time at the bottom: shuffle for another, "Plan it" puts it on the first free Friday.
+// Date nights that have passed clear themselves; with none planned the drawing pad shows in this spot instead.
+const DATE_IDEAS = ['Cook something new together', 'Sunset walk in Byblos', 'Movie night with popcorn', 'Wine tasting in Batroun',
+  'Board games and takeaway', 'Picnic by the sea', 'Try a new restaurant', 'Stargazing up the mountain', 'Dessert crawl', 'Spa evening at home'];
+const nextFriday = from => addDays(from, (5 - isoDow(from) + 7) % 7); // the Friday on or after a day
+if (!store.dates) {
+  const f = nextFriday(todayKey());
+  store.dates = [
+    {id: 'd1', when: f, what: 'Sushi night at home'},
+    {id: 'd2', when: addDays(f, 8), what: 'Sunset walk in Byblos'},
+    {id: 'd3', when: addDays(f, 14), what: 'Wine tasting in Batroun'},
+  ];
+  store.dateIdea = 2; delete store.dateNight; save();
+}
+const dateEl = document.getElementById('date');
+dateEl.innerHTML = `<div class="mhead"><svg><use href="#i-heart"/></svg>Date night<span class="sample" style="margin-left:auto">Sample</span></div>
+  <div class="dnext" id="dnext"></div>
+  <div class="dlater" id="dlater"></div>
+  <div class="didea"><div class="dtext"><div class="lbl">Idea</div><div class="txt" id="dIdea"></div></div>
+    <button class="dbtn icon press" id="dShuffle" aria-label="Another idea"><svg><use href="#i-shuffle"/></svg></button>
+    <button class="dbtn press" id="dPlan">Plan it</button></div>`;
+const inTxt = k => { const n = diffDays(k, todayKey()); return n === 0 ? 'Tonight' : n === 1 ? 'Tomorrow' : `In ${n} days`; };
+const upcoming = () => store.dates.filter(d => d.when >= todayKey()).sort((a, b) => a.when < b.when ? -1 : 1);
+function renderDateNight(animate) {
+  if (store.dates.some(d => d.when < todayKey())) { store.dates = upcoming(); save(); }
+  const list = upcoming(), el = document.getElementById('dnext'), later = document.getElementById('dlater');
+  dateEl.hidden = !list.length; document.getElementById('pad').hidden = !!list.length; // nothing planned: the drawing pad takes its place
+  if (!list.length) return;
+  const [first, ...rest] = list;
+  const paint = () => {
+    const n = diffDays(first.when, todayKey());
+    const day = n < 7 ? fromKey(first.when).toLocaleDateString('en-GB', {weekday: 'long'}) : fromKey(first.when).toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'});
+    el.innerHTML = `<div><div class="dday">${day}</div><div class="dwhat"></div></div><span class="dwhen">${inTxt(first.when)}</span>`;
+    el.querySelector('.dwhat').textContent = first.what;
+    later.innerHTML = rest.map(d => `<div class="dl"><span class="dld">${fromKey(d.when).toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'})}</span><span class="dlw"></span><span class="dli">${inTxt(d.when)}</span></div>`).join('');
+    later.querySelectorAll('.dlw').forEach((n, i) => n.textContent = rest[i].what);
+    later.hidden = !rest.length; dateEl.classList.toggle('one', !rest.length);
+  };
+  animate ? crossfade(dateEl.querySelector('.dnext'), paint) : paint();
+  document.getElementById('dIdea').textContent = DATE_IDEAS[store.dateIdea % DATE_IDEAS.length];
+}
+document.getElementById('dShuffle').onclick = () => {
+  store.dateIdea = (store.dateIdea + 1 + Math.floor(Math.random() * (DATE_IDEAS.length - 1))) % DATE_IDEAS.length; save();
+  crossfade(document.getElementById('dIdea'), () => document.getElementById('dIdea').textContent = DATE_IDEAS[store.dateIdea]);
+};
+document.getElementById('dPlan').onclick = () => {
+  let when = nextFriday(todayKey());
+  while (store.dates.some(d => d.when === when)) when = addDays(when, 7); // first Friday that's still free
+  const d = {id: 'd' + Date.now().toString(36), when, what: DATE_IDEAS[store.dateIdea % DATE_IDEAS.length]};
+  store.dates.push(d); save();
+  renderDateNight(true);
+  say('Planned for ' + fromKey(when).toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'}),
+    () => { store.dates = store.dates.filter(x => x !== d); save(); renderDateNight(true); });
+};
+
+/* ================= drawing pad (shows when no date night is planned) ================= */
+// Draw or write with a finger or Apple Pencil (Pencil pressure makes the line thicker). Strokes are kept as
+// points from 0 to 1 across the pad, so a drawing redraws sharply at any size (the phone widget will need that).
+// "Send" keeps it on this iPad for now; sharing with a phone comes once drawings are saved online.
+const PAD_COLS = ['#f5f5f7', '#ff8aa8', '#ffc46b', '#7cf2c6', '#5fb4ff'];
+const padEl = document.getElementById('pad');
+padEl.innerHTML = `<div class="mhead"><svg><use href="#i-pen"/></svg>Draw something<button class="dbtn icon press pexp" id="pExp" aria-label="Draw bigger"><svg><use href="#i-expand"/></svg></button></div>
+  <div class="pbox" id="pBox"><canvas id="pCan"></canvas><div class="pph" id="pPh">Draw or write here</div></div>
+  <div class="ptools" id="pTools"></div>`;
+const pBox = document.getElementById('pBox'), pCan = document.getElementById('pCan'), pctx = pCan.getContext('2d');
+const padState = {strokes: store.sketch ? store.sketch.strokes : [], col: 0, sent: !!store.sketch};
+// line thickness is relative to the pad's width (365px is the small pad on the iPad), so lines grow with the pad
+const PAD_BASE = 365, padK = () => pCan.width / (devicePixelRatio || 1) / PAD_BASE;
+const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, ((a[2] || 1) + (b[2] || 1)) / 2];
+// draw one piece of a stroke: a smooth curve through the midpoints, so lines come out round instead of jagged
+function padSeg(s, i) {
+  const W = pCan.width, H = pCan.height, d = devicePixelRatio || 1, P = s.p;
+  pctx.strokeStyle = pctx.fillStyle = PAD_COLS[s.c]; pctx.lineCap = pctx.lineJoin = 'round';
+  if (i === 0) { pctx.beginPath(); pctx.arc(P[0][0] * W, P[0][1] * H, s.w * padK() * d * (P[0][2] || 1) / 2, 0, 7); pctx.fill(); return; }
+  const a = P[i - 1], b = P[i], m0 = i > 1 ? mid(P[i - 2], a) : a, m1 = mid(a, b);
+  pctx.lineWidth = s.w * padK() * d * (a[2] || 1);
+  pctx.beginPath(); pctx.moveTo(m0[0] * W, m0[1] * H); pctx.quadraticCurveTo(a[0] * W, a[1] * H, m1[0] * W, m1[1] * H); pctx.stroke();
+}
+function padRedraw() {
+  pctx.clearRect(0, 0, pCan.width, pCan.height);
+  padState.strokes.forEach(s => s.p.forEach((_, i) => padSeg(s, i)));
+  document.getElementById('pPh').style.opacity = padState.strokes.length ? 0 : 1;
+}
+function padSize() {
+  const r = pBox.getBoundingClientRect(), d = devicePixelRatio || 1;
+  if (!r.width) return;
+  pCan.width = Math.round(r.width * d); pCan.height = Math.round(r.height * d); padRedraw();
+}
+new ResizeObserver(padSize).observe(pBox);
+// drawing: follows the finger 1:1, using every in-between point the screen reports for smooth curves
+let padLive = null;
+pBox.addEventListener('pointerdown', e => {
+  if (padState.sent || e.button > 0) return;
+  pBox.setPointerCapture(e.pointerId);
+  const r = pBox.getBoundingClientRect();
+  padLive = {id: e.pointerId, r, s: {c: padState.col, w: +(5 / Math.max(1, padK())).toFixed(2), p: []}};
+  padState.strokes.push(padLive.s);
+  padAdd(e); paintTools();
+});
+function padAdd(e) {
+  const {r, s} = padLive;
+  const force = e.pointerType === 'pen' && e.pressure > 0 ? 0.45 + e.pressure * 1.2 : 1;
+  s.p.push([(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, +force.toFixed(2)]);
+  padSeg(s, s.p.length - 1);
+  document.getElementById('pPh').style.opacity = 0;
+}
+pBox.addEventListener('pointermove', e => {
+  if (!padLive || e.pointerId !== padLive.id) return;
+  (e.getCoalescedEvents ? e.getCoalescedEvents() : [e]).forEach(padAdd);
+});
+const padEnd = e => { if (padLive && e.pointerId === padLive.id) { padLive = null; paintTools(); } };
+pBox.addEventListener('pointerup', padEnd); pBox.addEventListener('pointercancel', padEnd);
+
+function paintTools() {
+  const t = document.getElementById('pTools');
+  pBox.classList.toggle('sent', padState.sent);
+  if (padState.sent) {
+    const at = new Date(store.sketch.at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
+    t.innerHTML = `<span class="psent">Sent at ${at}</span><button class="dbtn press" id="pNew">New drawing</button>`;
+    document.getElementById('pNew').onclick = () => { padState.sent = false; padState.strokes = []; padRedraw(); paintTools(); };
+    return;
+  }
+  const empty = !padState.strokes.length;
+  t.innerHTML = PAD_COLS.map((c, i) => `<button class="swatch${i === padState.col ? ' on' : ''}" data-c="${i}" style="background:${c};color:${c}" aria-label="Colour ${i + 1}"></button>`).join('') +
+    `<span class="grow"></span>
+    <button class="dbtn icon press" id="pUndo" aria-label="Undo last line"${empty ? ' disabled' : ''}><svg><use href="#i-undo"/></svg></button>
+    <button class="dbtn icon press" id="pClear" aria-label="Clear"${empty ? ' disabled' : ''}><svg><use href="#i-trash"/></svg></button>
+    <button class="dbtn go press" id="pSend"${empty ? ' disabled' : ''}>Send</button>`;
+  t.querySelectorAll('.swatch').forEach(b => b.onclick = () => { padState.col = +b.dataset.c; paintTools(); });
+  document.getElementById('pUndo').onclick = () => { padState.strokes.pop(); padRedraw(); paintTools(); };
+  document.getElementById('pClear').onclick = () => {
+    const was = padState.strokes; padState.strokes = []; padRedraw(); paintTools();
+    say('Cleared', () => { padState.strokes = was; padRedraw(); paintTools(); });
+  };
+  document.getElementById('pSend').onclick = () => {
+    store.sketch = {strokes: padState.strokes, at: Date.now()}; save();
+    padState.sent = true; paintTools(); pulse(pBox, 0.5);
+  };
+}
+paintTools();
+
+// Expand: the pad lifts out of its card and grows to fill most of the screen, keeping its shape.
+// Tap the shrink button, the dimmed page or Escape to put it back.
+var padBig = false;
+let padSlot = null;
+function padBigRect(card, box) { // same shape as the small drawing area, as big as fits with a margin
+  const chromeW = card.width - box.width, chromeH = card.height - box.height, aspect = box.width / box.height, m = 56;
+  const bw = Math.min(innerWidth - 2 * m - chromeW, (innerHeight - 2 * m - chromeH) * aspect), w = bw + chromeW, h = bw / aspect + chromeH;
+  return {left: (innerWidth - w) / 2, top: (innerHeight - h) / 2, width: w, height: h};
+}
+function padExpand(big) {
+  if (big === padBig) return;
+  padBig = big;
+  let from, to;
+  if (big) {
+    from = padEl.getBoundingClientRect(); to = padBigRect(from, pBox.getBoundingClientRect());
+    // a stand-in keeps the card's place; the pad itself moves to the top layer, above the dimmed page
+    padSlot = document.createElement('div'); padSlot.style.cssText = 'min-width:0;min-height:0';
+    padEl.replaceWith(padSlot); document.body.appendChild(padEl); padEl.classList.add('big');
+  } else { from = padEl.getBoundingClientRect(); to = padSlot.getBoundingClientRect(); }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  spring(padEl, 'x', 1, {from: 0, damping: big ? 0.86 : 1, response: 0.42, apply: t => {
+    padEl.style.left = lerp(from.left, to.left, t) + 'px'; padEl.style.top = lerp(from.top, to.top, t) + 'px';
+    padEl.style.width = lerp(from.width, to.width, t) + 'px'; padEl.style.height = lerp(from.height, to.height, t) + 'px';
+  }, done: () => {
+    if (padBig || !padSlot) return;
+    padEl.classList.remove('big'); padEl.style.left = padEl.style.top = padEl.style.width = padEl.style.height = '';
+    padSlot.replaceWith(padEl); padSlot = null;
+  }});
+  const b = document.getElementById('pExp');
+  b.innerHTML = `<svg><use href="#i-${big ? 'shrink' : 'expand'}"/></svg>`; b.setAttribute('aria-label', big ? 'Make small again' : 'Draw bigger');
+  setScrim();
+}
+document.getElementById('pExp').onclick = () => padExpand(!padBig);
+scrim.addEventListener('pointerdown', () => padExpand(false));
+addEventListener('keydown', e => { if (e.key === 'Escape') padExpand(false); });
+
+/* ================= now playing (sample; becomes Spotify's "currently playing" once connected) ================= */
+// made-up songs and abstract covers, just to judge the look
+const TRACKS = [
+  {title: 'Slow Morning', artist: 'Sample Artist', len: 214, a: '#ff9a6b', b: '#c2417a'},
+  {title: 'Coastline Drive', artist: 'The Placeholders', len: 188, a: '#4fd1c5', b: '#2b5dd1'},
+  {title: 'Late Light', artist: 'Demo Ensemble', len: 241, a: '#f6d365', b: '#7b5cff'},
+];
+let ti = 0, at = 63, playing = true, lastTick = performance.now();
+const npText = document.getElementById('npText');
+const fmt = t => `${Math.floor(t / 60)}:${pad(Math.floor(t % 60))}`;
+function coverSvg(t) {
+  return `<svg viewBox="0 0 100 100"><defs><linearGradient id="cv${ti}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${t.a}"/><stop offset="1" stop-color="${t.b}"/></linearGradient></defs>
+    <rect width="100" height="100" fill="url(#cv${ti})"/><circle cx="68" cy="34" r="18" fill="#fff" fill-opacity=".85"/>
+    <path d="M0 78c18-10 34-14 52-8s32 4 48-6v36H0z" fill="#000" fill-opacity=".22"/><path d="M0 88c22-8 40-8 58-2s30 2 42-4v18H0z" fill="#000" fill-opacity=".25"/></svg>`;
+}
+function paintTrack(dir = 0) {
+  const t = TRACKS[ti];
+  document.getElementById('npArt').innerHTML = coverSvg(t);
+  document.getElementById('npWash').style.background = `linear-gradient(120deg, ${t.a}, ${t.b} 60%, transparent)`;
+  document.getElementById('npTitle').textContent = t.title;
+  document.getElementById('npArtist').textContent = t.artist;
+  if (dir) spring(npText, 'x', 0, {from: dir * 16, damping: 1, response: 0.32, apply: v => { npText.style.transform = `translateX(${v}px)`; npText.style.opacity = 1 - Math.abs(v) / 20; }});
+  paintTime();
+}
+function paintTime() {
+  const t = TRACKS[ti];
+  document.getElementById('npBar').style.width = (at / t.len * 100) + '%';
+  document.getElementById('npAt').textContent = fmt(at);
+  document.getElementById('npLeft').textContent = '-' + fmt(t.len - at);
+}
+function paintPlay() {
+  const b = document.getElementById('npPlay');
+  const svg = b.querySelector('svg') || b.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
+  svg.innerHTML = `<use href="#i-${playing ? 'pause' : 'play'}"/>`;
+  b.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+}
+function skip(n) { ti = (ti + n + TRACKS.length) % TRACKS.length; at = 0; paintTrack(n); }
+document.getElementById('npPlay').onclick = () => { playing = !playing; lastTick = performance.now(); crossfade(document.querySelector('#npPlay svg'), paintPlay); };
+document.getElementById('npNext').onclick = () => skip(1);
+document.getElementById('npPrev').onclick = () => at > 3 ? (at = 0, paintTime()) : skip(-1);
+setInterval(() => {
+  const now = performance.now();
+  if (playing) { at += (now - lastTick) / 1000; if (at >= TRACKS[ti].len) skip(1); else paintTime(); }
+  lastTick = now;
+}, 500);
+paintTrack(); paintPlay();
+
+/* ================= tabs ================= */
+const tabs = [...document.querySelectorAll('.tab')], pill = document.getElementById('tabpill');
+function movePill(t, animate = true) {
+  const x = t.offsetLeft, w = t.offsetWidth;
+  if (!animate) { pill.style.transform = `translateX(${x}px)`; pill.style.width = w + 'px'; spring(pill, 'x', x, {from: x, apply(){}}); spring(pill, 'w', w, {from: w, apply(){}}); return; }
+  spring(pill, 'x', x, {damping: 0.85, response: 0.35, apply: v => pill.style.transform = `translateX(${v}px)`});
+  spring(pill, 'w', w, {damping: 1, response: 0.35, apply: v => pill.style.width = v + 'px'});
+}
+tabs.forEach(t => t.addEventListener('click', () => {
+  tabs.forEach(x => x.classList.toggle('on', x === t)); movePill(t);
+  const tab = t.dataset.tab, isDay = tab === 'day', isFood = tab === 'food', built = isDay || isFood || tab === 'todo';
+  document.getElementById('view-day').style.display = isDay ? '' : 'none';
+  document.getElementById('view-todo').style.display = tab === 'todo' ? '' : 'none';
+  document.getElementById('view-food').style.display = isFood ? '' : 'none';
+  document.body.classList.toggle('plain', tab === 'todo');
+  document.getElementById('view-soon').style.display = built ? 'none' : '';
+  if (!built) document.getElementById('soonTitle').textContent = t.textContent;
+  // day arrows on Day and Food (Food shows the same day); every other page is always today
+  document.querySelector('.arrows').style.visibility = isDay || isFood ? '' : 'hidden';
+  if (!isDay && !isFood && viewKey !== todayKey()) goDay(0);
+  document.getElementById('backToday').style.visibility = isDay || isFood ? '' : 'hidden';
+  if (tab === 'todo') renderTodo();
+  if (isFood && window.showFood) showFood();
+}));
+
+/* ================= notifications popover (grows from the bell) ================= */
+const pop = document.getElementById('pop'), bell = document.getElementById('bellBtn');
+let popOpen = false;
+function setPop(open) {
+  popOpen = open; pop.classList.toggle('open', open); setScrim();
+  spring(pop, 's', open ? 1 : 0.6, {damping: open ? 0.82 : 1, response: 0.34, apply: v => pop.style.transform = `scale(${v})`});
+  spring(pop, 'o', open ? 1 : 0, {damping: 1, response: 0.22, apply: v => pop.style.opacity = Math.max(0, Math.min(1, v))});
+}
+bell.addEventListener('click', e => { e.stopPropagation(); setPop(!popOpen); });
+document.addEventListener('pointerdown', e => { if (popOpen && !pop.contains(e.target) && !bell.contains(e.target)) setPop(false); });
+
+/* ================= toast for not-yet-built buttons ================= */
+const toast = document.getElementById('toast'); let tt;
+const paintToast = v => { toast.style.transform = `translate(-50%,${v}px)`; toast.style.opacity = 1 - v / 20; };
+function hideToast() { clearTimeout(tt); toast.style.pointerEvents = 'none'; spring(toast, 'y', 20, {damping: 1, response: 0.3, apply: paintToast}); }
+// optional Undo: the toast then stays a little longer and can be tapped
+function say(msg, onUndo) {
+  toast.textContent = msg; clearTimeout(tt);
+  if (onUndo) {
+    const u = document.createElement('button'); u.className = 'tundo'; u.textContent = 'Undo';
+    u.onclick = () => { onUndo(); hideToast(); };
+    toast.appendChild(u);
+  }
+  toast.style.pointerEvents = onUndo ? 'auto' : 'none';
+  spring(toast, 'y', 0, {from: 20, damping: 0.85, response: 0.35, apply: paintToast});
+  tt = setTimeout(hideToast, onUndo ? 4000 : 1600);
+}
+document.getElementById('analyticsBtn').onclick = () => say('Analytics comes later');
+document.getElementById('settingsBtn').onclick = () => say('Settings comes later');
+
+/* ================= long-term reminders (Day page, sample until real ones are filled in) ================= */
+// Shows only what's due. Tap to tick it off: it folds away and comes back when its interval comes round again.
+// Not ticked = it stays.
+const addMonths = (k, n) => { const d = fromKey(k); d.setMonth(d.getMonth() + n); return keyOf(d); };
+store.rems ||= [
+  {id: 'dentist', name: 'Dentist', months: 6, last: '2026-06-10'},
+  {id: 'eyes', name: 'Eye test', months: 12, last: '2026-01-10'},
+  {id: 'car', name: 'Car service', months: 12, last: '2026-09-01'},
+];
+const remDue = r => addMonths(r.last, r.months) <= todayKey();
+const everyTxt = m => m === 1 ? 'Monthly' : m === 12 ? 'Once a year' : `Every ${m} months`;
+function renderRems() {
+  const box = document.getElementById('rems');
+  box.querySelectorAll('.rem').forEach(n => n.remove());
+  const due = store.rems.filter(remDue);
+  box.style.display = due.length ? '' : 'none'; // nothing due: the card goes and Routines gets the room
+  due.forEach(r => {
+    const row = document.createElement('button'); row.className = 'rem';
+    row.innerHTML = `<span class="check"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></span><span class="rtext"><div class="remname"></div><div class="remsub">${everyTxt(r.months)}</div></span>`;
+    row.querySelector('.remname').textContent = r.name;
+    let pending = null;
+    row.addEventListener('pointerdown', () => spring(row, 's', 0.97, {damping: 1, response: 0.18, apply: setScale(row)}));
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => row.addEventListener(ev, () => spring(row, 's', 1, {damping: 0.7, response: 0.32, apply: setScale(row)})));
+    row.onclick = () => {
+      if (pending) { clearTimeout(pending); pending = null; row.classList.remove('ticked'); return; } // changed my mind
+      row.classList.add('ticked'); pulse(row.querySelector('.check'));
+      pending = setTimeout(() => {
+        pending = null;
+        const before = r.last; r.last = todayKey(); save();
+        // the row folds away, and the whole card with it if it was the last one
+        const el = box.querySelectorAll('.rem').length === 1 ? box : row, h = el.offsetHeight;
+        el.style.overflow = 'hidden';
+        spring(el, 'h', 0, {from: h, damping: 1, response: 0.38, apply: v => { el.style.height = Math.max(0, v) + 'px'; el.style.opacity = Math.max(0, v / h); },
+          done: () => { el.style.height = el.style.opacity = el.style.overflow = ''; renderRems(); }});
+        say(`${r.name} done`, () => { r.last = before; save(); renderRems(); });
+      }, 520);
+    };
+    box.appendChild(row);
+  });
+}
+
+/* ================= to-do ================= */
+// Lists: House, Personal, To buy, Waiting on. "Today" holds pinned things; anything pinned and not done
+// stays in Today the next day (marked "From yesterday") until it's done or dragged/unpinned out.
+const LISTS = [{id: 'work', name: 'Work'}, {id: 'house', name: 'House'}, {id: 'personal', name: 'Personal'}, {id: 'buy', name: 'To buy'}, {id: 'waiting', name: 'Waiting on'}];
+const LNAME = Object.fromEntries(LISTS.map(l => [l.id, l.name]));
+const newId = () => 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+if (!store.todos) {
+  const t0 = todayKey(), y = addDays(t0, -1);
+  const S = (text, list, today = null) => ({id: newId(), text, list, today, done: null});
+  store.todos = [
+    S('Book a haircut', 'personal', t0), S('Picture hooks', 'buy', y), S('Fix the bathroom shelf', 'house', t0),
+    S('Hang the bedroom mirror', 'house'), S('Change the hallway bulb', 'house'), S('Descale the kettle', 'house'),
+    S('Back up the old iPhones', 'personal'), S('Renew the gym membership', 'personal'), S('Sort out the phone plan', 'personal'),
+    S('Passport photos', 'personal'), S('Call the bank about the card', 'personal'),
+    S('Bath mat', 'buy'), S('HDMI cable', 'buy'), S('E27 light bulbs', 'buy'), S('Doormat', 'buy'),
+    S('Plumber to come back', 'waiting'), S('Sofa delivery', 'waiting'),
+  ];
+  store.todos.forEach((t, i) => { t.o = i; t.to = i; });
+  save();
+}
+// Work (added later): a few samples the first time
+if (!store.workSeeded) {
+  ['Send the monthly report', 'Prep for Monday\'s review', 'Reply to the data team', 'Book the offsite room'].forEach((text, i) =>
+    store.todos.push({id: newId(), text, list: 'work', today: null, done: null, o: -10 + i, to: 0}));
+  store.workSeeded = true; save();
+}
+const tById = id => store.todos.find(t => t.id === id);
+// samples for notes and repeat, the first time
+if (!store.extrasSeeded) {
+  const f = x => store.todos.find(t => t.text === x);
+  if (f('Descale the kettle')) f('Descale the kettle').repeat = '1m';
+  if (f("Prep for Monday's review")) f("Prep for Monday's review").notes = 'Pull last month\'s numbers\nThree slides max\nAsk about the hiring plan';
+  store.extrasSeeded = true; save();
+}
+const todayItems = () => store.todos.filter(t => !t.done && t.today).sort((a, b) => a.to - b.to);
+const listItems = l => store.todos.filter(t => !t.done && !t.today && t.list === l).sort((a, b) => a.o - b.o);
+const itemsOf = k => k === 'today' ? todayItems() : listItems(k);
+const todoView = document.getElementById('view-todo');
+const bodies = {today: document.getElementById('body-today')};
+let todoDay = todayKey();
+
+// build the four list cards
+const tcols = [0].map(() => { const d = document.createElement('div'); d.className = 'tcol'; document.getElementById('tlists').appendChild(d); return d; });
+const CHIPS = new Set(['buy']); // lists shown as chips rather than rows
+const tcards = {};
+bodies.work = document.getElementById('body-work');
+bodies.today.classList.add('cols2'); bodies.work.classList.add('cols2');
+LISTS.forEach((l, i) => {
+  if (l.id === 'work') return; // Work has its own big card in the page
+  const c = document.createElement('section'); c.className = 'glass tcard'; c.dataset.list = l.id; c.setAttribute('aria-label', l.name);
+  tcards[l.id] = c;
+  c.innerHTML = `<div class="cardhead"><div class="ttitle"><span class="ticon"><svg><use href="#l-${l.id}"/></svg></span>${l.name}<span class="tcount" id="cnt-${l.id}"></span></div>
+    <button class="iconbtn chip press tplus" data-add="${l.id}" aria-label="Add to ${l.name}"><svg><use href="#i-plus"/></svg></button></div><div class="tbody"></div>`;
+  bodies[l.id] = c.querySelector('.tbody');
+  bodies[l.id].classList.toggle('chips', CHIPS.has(l.id));
+  tcols[0].appendChild(c);
+});
+
+function metaFor(t) {
+  const d = diffDays(t.today, todayKey());
+  const carry = d < 0 ? `<span class="carry">${d === -1 ? 'From yesterday' : 'From ' + fromKey(t.today).toLocaleDateString('en-GB', {weekday: 'long'})}</span> · ` : '';
+  return carry + `<span class="lname">${LNAME[t.list]}</span>`;
+}
+function itemNode(t, where) {
+  const w = document.createElement('div'); w.className = 'twrap'; w.dataset.id = t.id; w.dataset.l = t.list;
+  const inToday = where === 'today';
+  w.innerHTML = `<div class="titem${CHIPS.has(where) ? ' chip' : ''}" role="button" tabindex="0"><span class="check"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></span>
+    <span class="ttext"><div class="tname"></div>${inToday ? `<div class="tmeta">${metaFor(t)}</div>` : ''}</span>
+    <button class="tpin" aria-label="${inToday ? 'Take off Today' : 'Pin to Today'}"><svg><use href="#i-pin${inToday ? '-on' : ''}"/></svg></button></div>`;
+  w.querySelector('.tname').textContent = t.text;
+  const chip = CHIPS.has(where);
+  // notes show as a small preview under the name (chips are too small: they get a mark instead)
+  if (t.notes && !chip) {
+    const n = document.createElement('div'); n.className = 'tnote'; n.textContent = t.notes.replace(/\s*\n+\s*/g, ' · ');
+    w.querySelector('.tname').after(n);
+  }
+  if ((t.notes && chip) || t.repeat) { // small marks after the name
+    const m = document.createElement('span'); m.className = 'tmarks';
+    m.innerHTML = (t.notes && chip ? '<svg aria-label="Has notes"><use href="#i-note"/></svg>' : '') + (t.repeat ? '<svg aria-label="Repeats"><use href="#i-repeat"/></svg>' : '');
+    w.querySelector('.tname').appendChild(m);
+  }
+  return w;
+}
+// a repeating item, once done, comes back to its list when its next turn comes round
+const REPEATS = [{k: '', name: 'Never'}, {k: '1w', name: 'Weekly'}, {k: '2w', name: 'Every 2 weeks'}, {k: '1m', name: 'Monthly'},
+  {k: '3m', name: 'Every 3 months'}, {k: '6m', name: 'Every 6 months'}, {k: '1y', name: 'Yearly'}];
+function nextTurn(k, r) { const n = parseInt(r), u = r.slice(-1); return u === 'd' ? addDays(k, n) : u === 'w' ? addDays(k, 7 * n) : u === 'm' ? addMonths(k, n) : addMonths(k, 12 * n); }
+function bringBackRepeats() {
+  let any = false;
+  store.todos.forEach(t => { if (t.done && t.repeat && t.back && t.back <= todayKey()) { t.done = null; t.back = null; t.today = null; any = true; } });
+  if (any) save();
+}
+function renderTodo() {
+  bringBackRepeats();
+  Object.entries(bodies).forEach(([k, b]) => {
+    const items = itemsOf(k);
+    b.innerHTML = '';
+    items.forEach(t => b.appendChild(itemNode(t, k)));
+    const doneToday = k === 'today' && store.todos.some(t => t.today && t.done === todayKey());
+    if (!items.length) b.innerHTML = doneToday
+      ? `<div class="tdone"><div class="orb"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></div><h2>All done</h2><p>Nothing left for today.</p></div>`
+      : `<div class="tempty">${k === 'today' ? 'Nothing pinned for today.<br>Drag something here, or tap its pin.' : 'Nothing here.'}</div>`;
+    const c = document.getElementById('cnt-' + k);
+    c.textContent = items.length || '';
+  });
+  todoDay = todayKey();
+  [bodies.today, bodies.work].forEach(stackCols);
+  sizeTodoCards();
+}
+function stackCols(b) {
+  b.querySelectorAll(':scope>.twrap').forEach(w => {
+    const row = w.firstElementChild; if (!row) return;
+    w.style.gridRowEnd = 'span ' + Math.ceil((row.offsetHeight + parseFloat(getComputedStyle(row).marginBottom)) / 2);
+  });
+  b.querySelectorAll(':scope>.tempty, :scope>.tdone').forEach(e => e.style.gridRowEnd = 'span ' + Math.ceil(e.offsetHeight / 2));
+}
+// each card starts from the height its contents need; spare room is shared, and if there isn't enough
+// they give some back in proportion, so a long list gets the most space
+function sizeTodoCards() {
+  Object.entries(tcards).forEach(([k, c]) => {
+    const b = bodies[k], last = b.lastElementChild; if (!c.offsetHeight) return; // page not showing
+    const content = last ? last.getBoundingClientRect().bottom - b.getBoundingClientRect().top + b.scrollTop + 6 : 0;
+    const need = c.offsetHeight - b.clientHeight + content;
+    c._need = need;
+  });
+  // short on room: the longest list gives way first, the short ones keep what they need
+  tcols.forEach(col => {
+    if (getComputedStyle(col).display !== 'flex') return; // lists side by side: nothing to share out
+    const cs = [...col.children]; if (cs.some(c => c._need === undefined) || !col.clientHeight) return;
+    const gap = parseFloat(getComputedStyle(col).rowGap) || 0, room = col.clientHeight - gap * (cs.length - 1), MIN = 128;
+    const need = cs.map(c => Math.max(MIN, c._need)), total = need.reduce((a, b) => a + b, 0);
+    if (total <= room) { cs.forEach((c, i) => { c.style.flex = `1 1 ${need[i]}px`; }); return; } // fits: spare room is shared
+    // doesn't fit: the longest list shrinks first (down to MIN), then everyone shares what's still missing
+    const h = [...need], longest = h.indexOf(Math.max(...h));
+    h[longest] = Math.max(MIN, h[longest] - (total - room));
+    const still = h.reduce((a, b) => a + b, 0) - room;
+    if (still > 0) { const k = room / (room + still); h.forEach((v, i) => h[i] = Math.max(96, v * k)); }
+    cs.forEach((c, i) => { c.style.flex = `0 0 ${h[i]}px`; });
+  });
+}
+new ResizeObserver(() => sizeTodoCards()).observe(document.getElementById('tlists'));
+function fitTodoBody(b) {
+  if (!b.clientHeight) return;
+  // how tall the real contents are (the spacer itself left out)
+  const top = b.getBoundingClientRect().top - b.scrollTop, pad = parseFloat(getComputedStyle(b).paddingBottom) || 0;
+  const real = Math.max(0, ...[...b.children].map(c => c.getBoundingClientRect().bottom - top)) + pad;
+  const was = b._fill || 0, fill = Math.max(0, Math.ceil(b.clientHeight - real + 1));
+  b._real = real;
+  if (fill !== was) { // only touch it when it changes
+    b._fill = fill; b.style.setProperty('--fill', fill + 'px'); b.style.setProperty('--fillrows', Math.max(1, Math.ceil(fill / 2)));
+  }
+  fadeTodoBody(b);
+}
+const fadeTodoBody = b => b.classList.toggle('more', b.scrollTop + b.clientHeight < (b._real || b.scrollHeight) - 6);
+Object.values(bodies).forEach(b => {
+  b.addEventListener('scroll', () => fadeTodoBody(b), {passive: true});
+  new ResizeObserver(() => { if (b.classList.contains('cols2')) stackCols(b); fitTodoBody(b); }).observe(b);
+  new MutationObserver(() => requestAnimationFrame(() => fitTodoBody(b))).observe(b, {childList: true, subtree: true, attributes: true, attributeFilter: ['style']});
+});
+// re-render, letting rows that only shifted inside their card glide to their new spot
+function renderTodoFlip(skipId) {
+  const before = new Map([...todoView.querySelectorAll('.twrap')].map(w => [w.dataset.id, w.getBoundingClientRect()]));
+  renderTodo();
+  todoView.querySelectorAll('.twrap').forEach(w => {
+    const b = before.get(w.dataset.id); if (!b || w.dataset.id === skipId) return;
+    const a = w.getBoundingClientRect(), dy = b.top - a.top, dx = b.left - a.left;
+    const chip = !!w.closest('.chips, .cols2'); // these lay out in both directions, so they glide in both
+    if ((!chip && Math.abs(dx) > 2) || Math.max(Math.abs(dx), Math.abs(dy)) < 1 || Math.abs(dx) > 400) return;
+    if (!chip) return spring(w, 'fy', 0, {from: dy, damping: 1, response: 0.38, apply: v => w.style.transform = Math.abs(v) < 0.05 ? '' : `translateY(${v}px)`});
+    let x = dx, y = dy; const paint = () => w.style.transform = Math.abs(x) + Math.abs(y) < 0.1 ? '' : `translate(${x}px,${y}px)`;
+    spring(w, 'fx', 0, {from: dx, damping: 1, response: 0.38, apply: v => { x = v; paint(); }});
+    spring(w, 'fy', 0, {from: dy, damping: 1, response: 0.38, apply: v => { y = v; paint(); }});
+  });
+}
+const wrapOf = id => todoView.querySelector(`.twrap[data-id="${id}"]`);
+function growIn(id) {
+  const w = wrapOf(id); if (!w) return;
+  const row = w.firstElementChild, chip = !!w.closest('.chips'), dim = chip ? 'width' : 'height', h = chip ? w.scrollWidth : w.scrollHeight;
+  w.scrollIntoView({block: 'nearest'});
+  if (w.closest('.cols2')) {
+    row.style.opacity = 0;
+    spring(row, 'o', 1, {from: 0, damping: 1, response: 0.3, apply: v => row.style.opacity = v});
+    spring(row, 's', 1, {from: 0.92, damping: 1, response: 0.32, apply: setScale(row)});
+    return;
+  }
+  w.style[dim] = '0px'; row.style.opacity = 0; row.style.transformOrigin = chip ? '0 50%' : '50% 0';
+  spring(w, 'h', h, {from: 0, damping: 1, response: 0.38, apply: v => w.style[dim] = Math.max(0, v) + 'px', done: () => w.style[dim] = ''});
+  spring(row, 'o', 1, {from: 0, damping: 1, response: 0.3, apply: v => row.style.opacity = v});
+  spring(row, 's', 1, {from: 0.92, damping: 1, response: 0.32, apply: setScale(row)});
+}
+// put t into list k at position idx (k = 'today' pins it; a list unpins it and moves it there)
+function placeTodo(t, k, idx) {
+  const key = k === 'today' ? 'to' : 'o';
+  const arr = itemsOf(k).filter(x => x !== t);
+  if (idx === undefined) idx = k === 'today' ? arr.length : 0;
+  const prev = arr[idx - 1], next = arr[idx];
+  t[key] = prev && next ? (prev[key] + next[key]) / 2 : prev ? prev[key] + 1 : next ? next[key] - 1 : 0;
+  if (k === 'today') t.today ||= todayKey(); else { t.today = null; t.list = k; }
+  save();
+}
+
+/* the floating copy of a row that follows the finger, then lands in its new spot */
+// The copy lives outside its card, so it would lose the card's sizes (Today, Work and the small lists each
+// size their rows differently) and pop. Freeze the sizes it had, so it starts as an exact match.
+const GHOST_KEEP = ['font-size', 'line-height', 'font-weight', 'letter-spacing', 'color', 'margin-top'];
+const GHOST_SIZE = ['width', 'height'];
+function makeGhost(row) {
+  const r = row.getBoundingClientRect(), rs = getComputedStyle(row);
+  const g = row.cloneNode(true); g.classList.add('tghost'); g.classList.remove('ticked');
+  g.style.setProperty('--lc', rs.getPropertyValue('--lc')); // keep the list colour once it's off the card
+  ['padding', 'border-radius', 'gap'].forEach(k => g.style.setProperty(k, rs.getPropertyValue(k)));
+  const from = row.querySelectorAll('*'), to = g.querySelectorAll('*');
+  from.forEach((el, i) => {
+    const cs = getComputedStyle(el), d = to[i];
+    GHOST_KEEP.forEach(k => d.style.setProperty(k, cs.getPropertyValue(k)));
+    if (el.matches('.check, .tpin, svg')) GHOST_SIZE.forEach(k => d.style.setProperty(k, cs.getPropertyValue(k)));
+  });
+  Object.assign(g.style, {left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', minHeight: '0', transform: '', boxSizing: 'border-box', overflow: 'hidden'});
+  g._x = 0; g._y = 0; g._s = 1; g._r = r;
+  g._paint = () => g.style.transform = `translate(${g._x}px,${g._y}px) scale(${g._s})`;
+  document.body.appendChild(g);
+  return g;
+}
+// fly the copy to the row's new spot, taking on its new width and height on the way, then cross-fade
+// into the real row (which may look a little different there, e.g. Today adds which list it's from)
+function land(g, id, vel = {x: 0, y: 0}) {
+  const w = wrapOf(id), row = w && w.firstElementChild;
+  if (!row) { g.remove(); return; }
+  w.scrollIntoView({block: 'nearest'});
+  row.style.opacity = 0;
+  const r = row.getBoundingClientRect();
+  const tx = r.left - g._r.left, ty = r.top - g._r.top;
+  const thrown = Math.hypot(vel.x, vel.y) > 300; // a little settle only when it was flung
+  let landed = false;
+  // hand over as soon as it's visually there, not when the last fraction of a pixel has settled
+  const fin = () => {
+    if (landed || Math.abs(g._x - tx) > 0.6 || Math.abs(g._y - ty) > 0.6 || Math.abs(g._s - 1) > 0.006) return;
+    landed = true;
+    spring(g, 'o', 0, {from: 1, damping: 1, response: 0.2, apply: v => g.style.opacity = Math.max(0, v), done: () => g.remove()});
+    spring(row, 'o', 1, {from: 0, damping: 1, response: 0.2, apply: v => row.style.opacity = v >= 0.999 ? '' : Math.min(1, v)});
+    pulse(row.querySelector('.tpin svg'), 0.8);
+  };
+  spring(g, 'x', tx, {from: g._x, velocity: vel.x, damping: thrown ? 0.88 : 1, response: 0.4, apply: v => { g._x = v; g._paint(); fin(); }, done: fin});
+  spring(g, 'y', ty, {from: g._y, velocity: vel.y, damping: thrown ? 0.88 : 1, response: 0.4, apply: v => { g._y = v; g._paint(); fin(); }, done: fin});
+  spring(g, 'w', r.width, {from: g._r.width, damping: 1, response: 0.4, apply: v => g.style.width = v + 'px'});
+  spring(g, 'h', r.height, {from: g._r.height, damping: 1, response: 0.4, apply: v => g.style.height = v + 'px'});
+  spring(g, 'rad', parseFloat(getComputedStyle(row).borderRadius) || 14, {from: parseFloat(g.style.borderRadius) || 14, damping: 1, response: 0.4, apply: v => g.style.borderRadius = v + 'px'});
+  spring(g, 's', 1, {damping: 1, response: 0.3, apply: v => { g._s = v; g._paint(); fin(); }, done: fin});
+}
+
+/* tap = tick off (tap again quickly to take it back); the pin = move to / out of Today */
+store.doneLog ||= []; // what was finished, for the Done history (kept 60 days)
+function logDone(t) {
+  t.done = todayKey(); if (t.repeat) t.back = nextTurn(todayKey(), t.repeat);
+  const e = {id: t.id, text: t.text, list: t.list, day: todayKey(), at: Date.now()};
+  store.doneLog.unshift(e);
+  store.doneLog = store.doneLog.filter(x => diffDays(x.day, todayKey()) > -60);
+  save(); return e;
+}
+function unDone(t, e) { t.done = null; t.back = null; store.doneLog = store.doneLog.filter(x => x !== e); save(); }
+const doneMsg = t => t.repeat ? 'Done · back ' + fromKey(t.back).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}) : 'Done';
+function tickTodo(id, row) {
+  if (row._pending) { clearTimeout(row._pending); row._pending = null; row.classList.remove('ticked'); return; }
+  row.classList.add('ticked'); pulse(row.querySelector('.check'));
+  row._pending = setTimeout(() => {
+    row._pending = null;
+    const t = tById(id), w = row.parentElement; if (!t || !w) return;
+    const logged = logDone(t);
+    if (w.closest('.cols2')) {
+      spring(row, 'o', 0, {from: 1, damping: 1, response: 0.28, apply: v => row.style.opacity = Math.max(0, v)});
+      spring(row, 's', 0.92, {damping: 1, response: 0.3, apply: setScale(row), done: () => renderTodoFlip()});
+      say(doneMsg(t), () => { unDone(t, logged); renderTodoFlip(); growIn(t.id); });
+      return;
+    }
+    const chip = !!w.closest('.chips'), dim = chip ? 'width' : 'height', h = chip ? w.offsetWidth : w.offsetHeight;
+    w.style[dim] = h + 'px'; row.style.transformOrigin = chip ? '0 50%' : '50% 0';
+    if (chip) w.style.marginRight = '0px';
+    spring(row, 'o', 0, {from: 1, damping: 1, response: 0.28, apply: v => row.style.opacity = Math.max(0, v)});
+    spring(row, 's', 0.92, {damping: 1, response: 0.3, apply: setScale(row)});
+    spring(w, 'h', 0, {from: h, damping: 1, response: 0.38, apply: v => { w.style[dim] = Math.max(0, v) + 'px'; if (chip) w.style.marginRight = (Math.max(0, v) / h - 1) * 8 + 'px'; }, done: () => renderTodo()});
+    say(doneMsg(t), () => { unDone(t, logged); renderTodoFlip(); growIn(t.id); });
+  }, 520);
+}
+function togglePin(id, row) {
+  const t = tById(id); if (!t) return;
+  const g = makeGhost(row);
+  spring(g, 's', 1.04, {from: 1, damping: 0.7, response: 0.25, apply: v => { g._s = v; g._paint(); }});
+  placeTodo(t, t.today ? t.list : 'today');
+  renderTodoFlip(id);
+  land(g, id);
+}
+
+/* press, long-press to lift, drag 1:1 to another card, drop between rows */
+const tline = document.getElementById('tline');
+let tp = null; // the press in progress
+const releasePress = s => spring(s.press, 's', 1, {damping: 0.7, response: 0.32, apply: setScale(s.press)});
+let dropCard = null;
+function setDropCard(c) { if (c === dropCard) return; dropCard && dropCard.classList.remove('drop'); dropCard = c; c && c.classList.add('drop'); }
+todoView.addEventListener('pointerdown', e => {
+  if (e.button > 0 || tp) return;
+  const row = e.target.closest('.titem'); if (!row) return;
+  const onPin = !!e.target.closest('.tpin');
+  const onCheck = !!e.target.closest('.check') || e.clientX - row.getBoundingClientRect().left < 48; // the circle and around it
+  const press = onPin ? row.querySelector('.tpin') : row;
+  tp = {row, id: row.parentElement.dataset.id, onPin, onCheck, press, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY,
+    touch: e.pointerType !== 'mouse', moved: false, lifted: false, hist: [[e.timeStamp, e.clientX, e.clientY]]};
+  spring(press, 's', onPin ? 0.88 : 0.98, {damping: 1, response: 0.18, apply: setScale(press)});
+  // finger: hold still a moment to pick it up (so scrolling the list still works); mouse: just drag
+  if (tp.touch) { const s = tp; s.timer = setTimeout(() => { if (tp === s && !s.moved) lift(); }, 300); }
+});
+function lift() {
+  const s = tp; s.lifted = true;
+  s.from = s.row.closest('.tcard').dataset.list;
+  s.g = makeGhost(s.row);
+  s.ox = s.x - s.g._r.left; s.oy = s.y - s.g._r.top;
+  s.row.classList.add('placeholder');
+  spring(s.press, 's', 1, {from: 1, apply: setScale(s.press)});
+  spring(s.g, 's', 1.04, {from: 0.98, damping: 0.7, response: 0.3, apply: v => { s.g._s = v; s.g._paint(); }});
+  navigator.vibrate && navigator.vibrate(8);
+  follow();
+}
+function follow() {
+  const s = tp, g = s.g;
+  g._x = s.x - s.ox - g._r.left; g._y = s.y - s.oy - g._r.top; g._paint();
+  const hit = document.elementFromPoint(s.x, s.y), card = hit && hit.closest('#view-todo .tcard');
+  setDropCard(card);
+  if (!card) { s.target = null; tline.style.display = 'none'; return; }
+  const k = card.dataset.list, body = bodies[k], br = body.getBoundingClientRect();
+  const rows = [...body.querySelectorAll('.twrap')].filter(w => w.dataset.id !== s.id).map(w => w.firstElementChild.getBoundingClientRect());
+  if (body.classList.contains('cols2')) {
+    const idx = rows.filter(r => r.bottom < s.y || (r.top <= s.y && r.left + r.width / 2 < s.x)).length;
+    s.target = k; s.idx = idx;
+    tline.classList.remove('v'); tline.style.height = '';
+    const r = rows[idx], last = rows[rows.length - 1];
+    const at = r ? {left: r.left, width: r.width, top: r.top - 5} : last ? {left: last.left, width: last.width, top: last.bottom + 2} : {left: br.left + 8, width: br.width / 2 - 12, top: br.top + 6};
+    Object.assign(tline.style, {display: 'block', left: at.left + 'px', width: at.width + 'px', top: at.top + 'px'});
+    return;
+  }
+  if (body.classList.contains('chips')) {
+    const idx = rows.filter(r => r.bottom < s.y || (r.top <= s.y && r.left + r.width / 2 < s.x)).length;
+    s.target = k; s.idx = idx;
+    const r = rows[idx] || rows[rows.length - 1];
+    tline.classList.add('v');
+    if (!r) Object.assign(tline.style, {display: 'block', left: br.left + 4 + 'px', top: br.top + 4 + 'px', height: '44px', width: ''});
+    else Object.assign(tline.style, {display: 'block', left: (rows[idx] ? r.left - 6 : r.right + 3) + 'px', top: r.top + 'px', height: r.height + 'px', width: ''});
+    return;
+  }
+  tline.classList.remove('v'); tline.style.height = '';
+  const idx = rows.filter(r => r.top + r.height / 2 < s.y).length;
+  s.target = k; s.idx = idx;
+  const y = !rows.length ? br.top + 6 : idx < rows.length ? rows[idx].top - 5 : rows[rows.length - 1].bottom + 2;
+  Object.assign(tline.style, {display: 'block', left: br.left + 8 + 'px', width: br.width - 16 + 'px', top: Math.max(br.top, Math.min(br.bottom - 3, y)) + 'px'});
+}
+addEventListener('pointermove', e => {
+  if (!tp) return;
+  tp.x = e.clientX; tp.y = e.clientY;
+  tp.hist.push([e.timeStamp, e.clientX, e.clientY]); if (tp.hist.length > 5) tp.hist.shift();
+  if (!tp.lifted) {
+    if (Math.hypot(tp.x - tp.x0, tp.y - tp.y0) < 8 || tp.moved) return;
+    if (!tp.touch) lift();
+    else { tp.moved = true; clearTimeout(tp.timer); releasePress(tp); return; } // it's a scroll
+  }
+  follow();
+});
+// while something is picked up, the page must not scroll under the finger
+document.addEventListener('touchmove', e => { if (tp && tp.lifted) e.preventDefault(); }, {passive: false});
+function drop(s, cancelled) {
+  setDropCard(null); tline.style.display = 'none';
+  const [ta, xa, ya] = s.hist[0], [tb, xb, yb] = s.hist[s.hist.length - 1];
+  const vel = tb > ta ? {x: (xb - xa) / (tb - ta) * 1000, y: (yb - ya) / (tb - ta) * 1000} : {x: 0, y: 0};
+  const t = tById(s.id);
+  if (!cancelled && s.target && t) placeTodo(t, s.target, s.idx);
+  renderTodoFlip(s.id); // also clears the faded placeholder
+  land(s.g, s.id, vel);
+}
+addEventListener('pointerup', () => {
+  if (!tp) return;
+  const s = tp; tp = null; clearTimeout(s.timer);
+  if (s.lifted) return drop(s);
+  releasePress(s);
+  if (s.moved) return;
+  if (s.onPin) togglePin(s.id, s.row); else if (s.onCheck) tickTodo(s.id, s.row); else openItem(s.id, s.row);
+});
+addEventListener('pointercancel', () => {
+  if (!tp) return;
+  const s = tp; tp = null; clearTimeout(s.timer);
+  if (s.lifted) drop(s, true); else releasePress(s);
+});
+
+/* add sheet: one box, the list as chips, plus "Today" */
+const asheet = document.getElementById('asheet'), aText = document.getElementById('aText'), achips = document.getElementById('achips'), aNotes = document.getElementById('aNotes');
+let addOpen = false, addList = 'personal', addToday = false;
+function paintChips() {
+  achips.innerHTML = LISTS.map(l => `<button class="achip${l.id === addList ? ' on' : ''}" data-l="${l.id}">${l.name}</button>`).join('');
+  aToday.classList.toggle('on', addToday);
+  aToday.innerHTML = `<svg><use href="#i-pin${addToday ? '-on' : ''}"/></svg>Today`;
+}
+const aToday = document.getElementById('aToday');
+aToday.onclick = () => { addToday = !addToday; paintChips(); };
+achips.addEventListener('click', e => {
+  const c = e.target.closest('.achip'); if (!c) return;
+  if (c.dataset.l === 'today') addToday = !addToday; else addList = c.dataset.l;
+  paintChips(); aText.focus({preventScroll: true});
+});
+function setAdd(open, fromEl) {
+  addOpen = open; asheet.classList.toggle('open', open);
+  if (open) {
+    const w = asheet.offsetWidth, left = (innerWidth - w) / 2, top = 96;
+    asheet.style.left = left + 'px'; asheet.style.top = top + 'px';
+    if (fromEl) { const r = fromEl.getBoundingClientRect(); asheet.style.transformOrigin = `${r.left + r.width / 2 - left}px ${r.top + r.height / 2 - top}px`; }
+    aText.value = ''; aNotes.value = ''; paintChips(); aPick.set('');
+    aText.focus({preventScroll: true}); // has to happen inside the tap, or the iPad keyboard won't open
+  } else aText.blur();
+  setScrim();
+  spring(asheet, 's', open ? 1 : 0.3, {damping: open ? 0.85 : 1, response: 0.34, apply: v => asheet.style.transform = `scale(${v})`});
+  spring(asheet, 'o', open ? 1 : 0, {damping: 1, response: 0.22, apply: v => asheet.style.opacity = Math.max(0, Math.min(1, v))});
+}
+function commitAdd(keepOpen) {
+  const text = aText.value.trim();
+  if (!text) { pulse(aText, 0.6); aText.focus(); return; }
+  const t = {id: newId(), text, list: addList, today: null, done: null, o: 0, to: 0};
+  if (aPick.get()) t.repeat = aPick.get();
+  if (aNotes.value.trim()) t.notes = aNotes.value.trim();
+  store.todos.push(t);
+  placeTodo(t, addList, 0);                 // top of its list
+  if (addToday) placeTodo(t, 'today');      // and/or end of Today
+  renderTodoFlip(t.id); growIn(t.id);
+  if (keepOpen) { aText.value = ''; aNotes.value = ''; } else setAdd(false);
+}
+todoView.addEventListener('click', e => {
+  const b = e.target.closest('[data-add]'); if (!b) return;
+  const k = b.dataset.add;
+  if (k === 'today') addToday = true; else { addList = k; addToday = false; }
+  setAdd(true, b);
+});
+document.getElementById('aAdd').onclick = () => commitAdd(false);
+document.getElementById('aCancel').onclick = () => setAdd(false);
+aText.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commitAdd(true); } else if (e.key === 'Escape') setAdd(false); });
+document.addEventListener('pointerdown', e => { if (addOpen && !asheet.contains(e.target) && !e.target.closest('[data-add]')) setAdd(false); });
+
+/* ================= item sheet: edit, notes, repeat, delete ================= */
+// Tap an item's text (not its circle) to open it. Changes are kept when the sheet closes, however it closes.
+var itemOpen = false, histOpen = false;
+const isheet = document.getElementById('isheet'), iText = document.getElementById('iText'), iNotes = document.getElementById('iNotes');
+let itemId = null;
+// panels grow out of what was tapped and sit near the top, so the keyboard doesn't cover them
+function popPanel(el, open, fromEl) {
+  el.classList.toggle('open', open);
+  if (open) {
+    const w = el.offsetWidth, left = (innerWidth - w) / 2, top = 96;
+    el.style.left = left + 'px'; el.style.top = top + 'px';
+    if (fromEl) { const r = fromEl.getBoundingClientRect(); el.style.transformOrigin = `${r.left + r.width / 2 - left}px ${r.top + r.height / 2 - top}px`; }
+  }
+  setScrim();
+  spring(el, 's', open ? 1 : 0.3, {damping: open ? 0.85 : 1, response: 0.34, apply: v => el.style.transform = `scale(${v})`});
+  spring(el, 'o', open ? 1 : 0, {damping: 1, response: 0.22, apply: v => el.style.opacity = Math.max(0, Math.min(1, v))});
+}
+// Repeat picker: a single button ("Repeat · Never"); tap it to open the choices, including a custom
+// "Every [n] days / weeks / months". Used in both the add sheet and the item sheet.
+const UNITS = [{u: 'd', one: 'day', many: 'days'}, {u: 'w', one: 'week', many: 'weeks'}, {u: 'm', one: 'month', many: 'months'}];
+const isPreset = r => REPEATS.some(x => x.k === r);
+function repeatName(r) {
+  if (!r) return 'Never';
+  const p = REPEATS.find(x => x.k === r); if (p) return p.name;
+  const n = parseInt(r), u = UNITS.find(x => x.u === r.slice(-1));
+  return `Every ${n} ${n === 1 ? u.one : u.many}`;
+}
+function makeRepeatPicker(root) {
+  let val = '', custom = false, open = false;
+  root.innerHTML = `<button class="rtoggle press" type="button"><svg><use href="#i-repeat"/></svg>Repeat · <span class="rval"></span><svg class="chev"><use href="#i-right"/></svg></button>
+    <div class="rpanel"><div class="rinner"><div class="achips"></div>
+      <div class="icustom"><span class="iclbl">Every</span>
+        <button class="istep press" type="button" data-step="-1" aria-label="Fewer">−</button><span class="inum"></span><button class="istep press" type="button" data-step="1" aria-label="More">+</button>
+        <span class="iunits"></span></div></div></div>`;
+  const tog = root.querySelector('.rtoggle'), panel = root.querySelector('.rpanel'), inner = root.querySelector('.rinner');
+  const chips = root.querySelector('.achips'), cust = root.querySelector('.icustom'), num = root.querySelector('.inum'), units = root.querySelector('.iunits');
+  function paint() {
+    const c = custom || (val && !isPreset(val));
+    tog.querySelector('.rval').textContent = repeatName(val); tog.classList.toggle('set', !!val);
+    chips.innerHTML = REPEATS.map(r => `<button class="achip${!c && r.k === val ? ' on' : ''}" type="button" data-r="${r.k}">${r.name}</button>`).join('') +
+      `<button class="achip${c ? ' on' : ''}" type="button" data-r="custom">Custom</button>`;
+    cust.classList.toggle('show', !!c);
+    if (c) {
+      const n = parseInt(val) || 10, u = val.slice(-1) || 'd';
+      num.textContent = n;
+      units.innerHTML = UNITS.map(x => `<button class="achip${x.u === u ? ' on' : ''}" type="button" data-u="${x.u}">${n === 1 ? x.one : x.many}</button>`).join('');
+    }
+    if (open) spring(panel, 'h', inner.offsetHeight, {from: panel.offsetHeight, damping: 1, response: 0.34, apply: v => panel.style.height = Math.max(0, v) + 'px'}); // follow the custom row appearing
+  }
+  function setOpen(o, animate = true) {
+    open = o; root.classList.toggle('open', o);
+    const to = o ? inner.offsetHeight : 0;
+    if (!animate) { panel.style.height = to + 'px'; return; }
+    spring(panel, 'h', to, {from: panel.offsetHeight, damping: 1, response: 0.34, apply: v => panel.style.height = Math.max(0, v) + 'px'});
+  }
+  tog.onclick = () => setOpen(!open);
+  chips.addEventListener('click', e => {
+    const c = e.target.closest('.achip'); if (!c) return;
+    if (c.dataset.r === 'custom') { custom = true; if (!val || isPreset(val)) val = val && val.slice(-1) !== 'y' ? val : '10d'; }
+    else { custom = false; val = c.dataset.r; }
+    paint();
+  });
+  const setCustom = (n, u) => { val = Math.max(1, Math.min(99, n)) + u; paint(); };
+  root.querySelectorAll('.istep').forEach(b => b.onclick = () => setCustom((parseInt(val) || 10) + +b.dataset.step, val.slice(-1)));
+  units.addEventListener('click', e => { const c = e.target.closest('.achip'); if (c) setCustom(parseInt(val) || 10, c.dataset.u); });
+  paint();
+  return {get: () => val, set: v => { val = v || ''; custom = false; paint(); setOpen(false, false); }};
+}
+const iPick = makeRepeatPicker(document.getElementById('iPick'));
+const aPick = makeRepeatPicker(document.getElementById('aPick'));
+function openItem(id, row) {
+  const t = tById(id); if (!t) return;
+  itemId = id; itemOpen = true;
+  iText.value = t.text; iNotes.value = t.notes || ''; iPick.set(t.repeat);
+  popPanel(isheet, true, row);
+}
+function closeItem(keep = true) {
+  if (!itemOpen) return;
+  itemOpen = false; iText.blur(); iNotes.blur();
+  const t = tById(itemId);
+  if (keep && t) {
+    const text = iText.value.trim(), notes = iNotes.value.trim();
+    const itemRepeat = iPick.get();
+    if (text !== t.text || notes !== (t.notes || '') || itemRepeat !== (t.repeat || '')) {
+      if (text) t.text = text;
+      t.notes = notes || undefined; t.repeat = itemRepeat || undefined;
+      save(); renderTodoFlip();
+    }
+  }
+  popPanel(isheet, false);
+}
+document.getElementById('iDone').onclick = () => closeItem();
+document.getElementById('iDelete').onclick = () => {
+  const t = tById(itemId); closeItem(false); if (!t) return;
+  const i = store.todos.indexOf(t);
+  store.todos.splice(i, 1); save(); renderTodoFlip();
+  say('Deleted', () => { store.todos.splice(i, 0, t); save(); renderTodoFlip(); growIn(t.id); });
+};
+iText.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); closeItem(); } else if (e.key === 'Escape') closeItem(); });
+iNotes.addEventListener('keydown', e => { if (e.key === 'Escape') closeItem(); });
+
+/* ================= Done history ================= */
+// Everything ticked off in the last 60 days, newest first, grouped by day. "Put back" returns it to its list.
+const hsheet = document.getElementById('hsheet'), hList = document.getElementById('hList');
+function dayLabel(k) {
+  const n = diffDays(k, todayKey());
+  return n === 0 ? 'Today' : n === -1 ? 'Yesterday' : fromKey(k).toLocaleDateString('en-GB', n > -7 ? {weekday: 'long'} : {weekday: 'short', day: 'numeric', month: 'short'});
+}
+function renderHistory() {
+  const log = store.doneLog;
+  if (!log.length) { hList.innerHTML = '<div class="hempty">Nothing ticked off yet.</div>'; return; }
+  let html = '', last = null;
+  log.forEach((e, i) => {
+    if (e.day !== last) { html += `<div class="hday">${dayLabel(e.day)}</div>`; last = e.day; }
+    html += `<div class="hrow" data-l="${e.list}"><span class="check"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></span><span class="hname"></span><span class="lname">${LNAME[e.list] || ''}</span><button class="hback press" data-i="${i}">Put back</button></div>`;
+  });
+  hList.innerHTML = html;
+  hList.querySelectorAll('.hname').forEach((n, i) => n.textContent = log[i].text);
+}
+hList.addEventListener('click', e => {
+  const b = e.target.closest('.hback'); if (!b) return;
+  const entry = store.doneLog[+b.dataset.i]; if (!entry) return;
+  let t = tById(entry.id);
+  if (!t) { t = {id: entry.id, text: entry.text, list: entry.list, today: null, done: null, o: 0, to: 0}; store.todos.push(t); placeTodo(t, t.list, 0); }
+  unDone(t, entry);
+  const row = b.closest('.hrow'), h = row.offsetHeight;
+  spring(row, 'o', 0, {from: 1, damping: 1, response: 0.25, apply: v => row.style.opacity = Math.max(0, v)});
+  spring(row, 'h', 0, {from: h, damping: 1, response: 0.35, apply: v => { row.style.height = Math.max(0, v) + 'px'; row.style.minHeight = 0; row.style.marginBottom = Math.max(0, v) / h * 6 + 'px'; row.style.overflow = 'hidden'; }, done: renderHistory});
+  renderTodoFlip(); growIn(t.id);
+  say(`${entry.text} is back`);
+});
+document.getElementById('histBtn').onclick = e => { histOpen = true; renderHistory(); hList.scrollTop = 0; popPanel(hsheet, true, e.currentTarget); };
+const closeHist = () => { if (!histOpen) return; histOpen = false; popPanel(hsheet, false); };
+document.getElementById('hClose').onclick = closeHist;
+// tapping outside a panel (on the dimmed page) closes it; changes are kept
+document.addEventListener('pointerdown', e => {
+  if (itemOpen && !isheet.contains(e.target)) closeItem();
+  if (histOpen && !hsheet.contains(e.target) && !e.target.closest('#histBtn')) closeHist();
+});
+addEventListener('keydown', e => { if (e.key === 'Escape') { closeItem(); closeHist(); } });
+
+/* ================= go ================= */
+drawSleep(); drawSteps(); drawCycle();
+renderDate(); renderRoutines(); renderWorkout(); renderWeek(); renderRems(); renderTodo(); renderPlants(); renderDateNight();
+// past 4am the to-do page rolls over: unfinished Today items stay, marked "From yesterday"
+setInterval(() => { if (todoDay !== todayKey()) { renderTodo(); renderRems(); renderPlants(); renderDateNight(); } }, 60000);
+requestAnimationFrame(() => movePill(tabs[0], false));
+addEventListener('resize', () => movePill(tabs.find(t => t.classList.contains('on')), false));
+// roll over to the new day at 4am if the panel is left open
+setInterval(() => { if (viewKey !== todayKey() && diffDays(viewKey, todayKey()) === -1 && !document.querySelector('.todaychip.show')) goDay(0); }, 60000);
+})();
+</script>
+<script src="shared/config.js"></script>
+<script src="shared/db.js"></script>
+<script src="shared/demo.js"></script>
+<script src="shared/sync.js"></script>
+<script src="food/units.js"></script>
+<script src="food/food.js"></script>
+<script src="food/quickadd.js"></script>
+<script src="food/freezer.js"></script>
+<script src="food/recipes.js"></script>
+<script src="food/recipe-edit.js"></script>
+<script src="food/eaten.js"></script>
+<script src="food/pantry.js"></script>
+<script src="food/days.js"></script>
+<script src="food/settings.js"></script>
+<script src="food/analytics.js"></script>
+</body>
+</html>
