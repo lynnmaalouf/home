@@ -25,6 +25,24 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-title" content="Home">
+<script>
+// Always the newest version: publish.sh writes the publish time here and into version.txt. When the app opens
+// or comes back to the front and version.txt says there's a newer publish, it reloads onto it (once per version).
+(function () {
+  var BUILD = '20261231145715';
+  if (BUILD.indexOf('__') === 0) return; // working copy, not a published one
+  function check() {
+    fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
+      v = v.trim();
+      if (!v || v === BUILD || sessionStorage.getItem('home-tried-' + v)) return;
+      sessionStorage.setItem('home-tried-' + v, '1');
+      location.replace(location.pathname + '?v=' + v + location.hash);
+    }).catch(function () {});
+  }
+  check();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+})();
+</script>
 <link rel="apple-touch-icon" href="img/app-icon-180.png">
 <link rel="icon" type="image/png" href="img/app-icon-512.png">
 <title>Home</title>
@@ -844,8 +862,8 @@ body.onday .top{display:none}
   font-size:11px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 0 0 2px #000}
 .abadge[hidden]{display:none}
 </style>
-<link rel="stylesheet" href="food/food.css">
-<link rel="stylesheet" href="cleaning/cleaning.css">
+<link rel="stylesheet" href="food/food.css?v=20261231145715">
+<link rel="stylesheet" href="cleaning/cleaning.css?v=20261231145715">
 </head>
 <body class="onday">
 <div class="ambient" aria-hidden="true"><i class="a1"></i><i class="a2"></i></div>
@@ -2810,21 +2828,21 @@ addEventListener('resize', () => movePill(tabs.find(t => t.classList.contains('o
 setInterval(() => { if (viewKey !== todayKey() && diffDays(viewKey, todayKey()) === -1 && !document.querySelector('.todaychip.show')) goDay(0); }, 60000);
 })();
 </script>
-<script src="shared/config.js"></script>
-<script src="shared/db.js"></script>
-<script src="shared/demo.js"></script>
-<script src="shared/sync.js"></script>
-<script src="food/units.js"></script>
-<script src="food/food.js"></script>
-<script src="food/quickadd.js"></script>
-<script src="food/freezer.js"></script>
-<script src="food/recipes.js"></script>
-<script src="food/recipe-edit.js"></script>
-<script src="food/eaten.js"></script>
-<script src="food/pantry.js"></script>
-<script src="food/days.js"></script>
-<script src="food/settings.js"></script>
-<script src="food/analytics.js"></script>
-<script src="cleaning/cleaning.js"></script>
+<script src="shared/config.js?v=20261231145715"></script>
+<script src="shared/db.js?v=20261231145715"></script>
+<script src="shared/demo.js?v=20261231145715"></script>
+<script src="shared/sync.js?v=20261231145715"></script>
+<script src="food/units.js?v=20261231145715"></script>
+<script src="food/food.js?v=20261231145715"></script>
+<script src="food/quickadd.js?v=20261231145715"></script>
+<script src="food/freezer.js?v=20261231145715"></script>
+<script src="food/recipes.js?v=20261231145715"></script>
+<script src="food/recipe-edit.js?v=20261231145715"></script>
+<script src="food/eaten.js?v=20261231145715"></script>
+<script src="food/pantry.js?v=20261231145715"></script>
+<script src="food/days.js?v=20261231145715"></script>
+<script src="food/settings.js?v=20261231145715"></script>
+<script src="food/analytics.js?v=20261231145715"></script>
+<script src="cleaning/cleaning.js?v=20261231145715"></script>
 </body>
 </html>
