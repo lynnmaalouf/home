@@ -562,10 +562,10 @@ body.plain .ambient{opacity:0}
 .soon p{color:var(--ink-3);margin-top:8px;font-size:16px}
 
 /* ---------- popover (bell) ---------- */
-.pop{position:fixed;z-index:20;top:82px;right:28px;width:340px;padding:10px;border-radius:24px;
+.pop{position:fixed;z-index:20;bottom:150px;left:100px;transform-origin:0 100%;width:340px;padding:10px;border-radius:24px;
   background:rgba(40,40,46,.72);-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);
   border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 30px 60px -10px rgba(0,0,0,.8);
-  transform-origin:calc(100% - 76px) 0;opacity:0;pointer-events:none;transform:scale(.6)}
+  opacity:0;pointer-events:none;transform:scale(.6)} /* grows out of the Alerts button on the rail */
 .pop.open{pointer-events:auto}
 .pop h2{font-size:13px;font-weight:600;color:var(--ink-3);letter-spacing:.02em;text-transform:uppercase;padding:8px 12px 6px}
 .note{display:flex;gap:12px;padding:12px;border-radius:16px}
@@ -655,10 +655,168 @@ svg{stroke-linecap:round;stroke-linejoin:round}
   .dbtn{height:32px}
   .dbtn.icon{width:32px}
 }
+
+/* =================== redesign (31 Dec 2026): left rail, scenery hero, new Day grid =================== */
+.app{flex-direction:row;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 24px) 0}
+.col{flex:1;min-width:0;display:flex;flex-direction:column}
+body.onday .top{display:none}
+/* rail */
+.rail{position:relative;width:92px;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:2px}
+.rail .tab,.rbtn{position:relative;z-index:1;width:68px;height:auto;padding:10px 0 8px;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--ink-3);font-size:11.5px;font-weight:600;letter-spacing:0;transition:color .25s}
+.rail .tab svg,.rbtn svg{width:24px;height:24px}
+.rail .tab.on{color:var(--ink)}
+.rail .tabpill{left:12px;top:0;width:68px;height:62px;border-radius:18px;background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.railsp{flex:1}
+.rbd{position:relative;display:block;line-height:0}
+.rbtn .dot{position:absolute;top:-2px;right:-4px;width:9px;height:9px;border-radius:50%;background:var(--rose);box-shadow:0 0 0 2px #000}
+/* day */
+.day{display:flex;flex-direction:column;gap:var(--gap);height:100%;touch-action:pan-y}
+.hero{position:relative;height:410px;flex:none;border-radius:30px;overflow:hidden;
+  background:linear-gradient(180deg,#070b22 0%,#151a42 28%,#3a2a5e 50%,#93506f 66%,#e48a60 80%,#f4b778 90%)}
+.hero .stars{position:absolute;inset:0}
+.hero .stars i{position:absolute;left:0;top:0;width:1px;height:1px;border-radius:50%;box-shadow:62.3% 33.4% 0 0px rgba(255,255,255,0.80),77.6% 11.2% 0 0px rgba(255,255,255,0.84),11.3% 21.1% 0 0px rgba(255,255,255,0.53),10.2% 11.2% 0 0px rgba(255,255,255,0.54),18.2% 39.0% 0 1px rgba(255,255,255,0.40),79.7% 6.2% 0 1px rgba(255,255,255,0.38),0.2% 39.2% 0 0px rgba(255,255,255,0.76),96.0% 7.5% 0 0px rgba(255,255,255,0.47),96.1% 24.3% 0 0px rgba(255,255,255,0.41),96.9% 8.9% 0 1px rgba(255,255,255,0.48),36.1% 7.5% 0 0px rgba(255,255,255,0.46),33.2% 36.8% 0 0px rgba(255,255,255,0.66),70.8% 3.0% 0 0.5px rgba(255,255,255,0.79),48.1% 14.2% 0 1px rgba(255,255,255,0.58),17.6% 11.5% 0 0px rgba(255,255,255,0.87),35.8% 18.2% 0 1px rgba(255,255,255,0.52),57.9% 0.4% 0 0px rgba(255,255,255,0.72),62.4% 42.9% 0 0px rgba(255,255,255,0.75),93.0% 42.4% 0 0.5px rgba(255,255,255,0.61),89.3% 11.3% 0 1px rgba(255,255,255,0.36),74.8% 35.9% 0 0.5px rgba(255,255,255,0.32),94.6% 4.1% 0 0.5px rgba(255,255,255,0.61),36.3% 6.7% 0 0.5px rgba(255,255,255,0.85),54.5% 14.1% 0 0.5px rgba(255,255,255,0.48),79.9% 28.2% 0 0.5px rgba(255,255,255,0.90),16.2% 2.2% 0 1px rgba(255,255,255,0.32),74.1% 15.5% 0 0.5px rgba(255,255,255,0.57),42.2% 2.5% 0 0px rgba(255,255,255,0.78),33.4% 9.3% 0 0px rgba(255,255,255,0.68),78.8% 4.8% 0 1px rgba(255,255,255,0.52),5.9% 18.9% 0 0px rgba(255,255,255,0.57),99.9% 38.4% 0 1px rgba(255,255,255,0.88),68.9% 14.3% 0 0.5px rgba(255,255,255,0.47),40.4% 6.6% 0 1px rgba(255,255,255,0.79),53.2% 8.1% 0 1px rgba(255,255,255,0.82),18.0% 22.1% 0 0.5px rgba(255,255,255,0.34),79.5% 16.0% 0 0px rgba(255,255,255,0.76),36.3% 31.7% 0 0.5px rgba(255,255,255,0.80),26.5% 44.1% 0 0.5px rgba(255,255,255,0.87),34.0% 8.0% 0 0px rgba(255,255,255,0.58),77.4% 14.7% 0 0.5px rgba(255,255,255,0.58),81.7% 29.1% 0 0.5px rgba(255,255,255,0.51),64.4% 33.2% 0 1px rgba(255,255,255,0.51),84.3% 39.1% 0 1px rgba(255,255,255,0.89),95.7% 23.3% 0 0px rgba(255,255,255,0.42),36.2% 38.4% 0 0.5px rgba(255,255,255,0.71),72.0% 32.9% 0 0px rgba(255,255,255,0.67),93.6% 23.2% 0 1px rgba(255,255,255,0.48),55.3% 39.0% 0 0.5px rgba(255,255,255,0.73),2.8% 7.2% 0 1px rgba(255,255,255,0.67),18.1% 34.2% 0 0px rgba(255,255,255,0.68),4.2% 21.2% 0 0px rgba(255,255,255,0.40),89.2% 5.0% 0 0px rgba(255,255,255,0.59),54.8% 18.7% 0 0.5px rgba(255,255,255,0.53),61.2% 26.6% 0 0px rgba(255,255,255,0.73),37.4% 15.8% 0 0.5px rgba(255,255,255,0.81),86.6% 31.0% 0 0.5px rgba(255,255,255,0.88),55.0% 13.6% 0 0.5px rgba(255,255,255,0.63),33.9% 26.1% 0 0.5px rgba(255,255,255,0.79),41.9% 36.6% 0 0.5px rgba(255,255,255,0.58),15.7% 17.2% 0 1px rgba(255,255,255,0.87),96.8% 27.4% 0 0.5px rgba(255,255,255,0.79),66.2% 17.2% 0 0.5px rgba(255,255,255,0.64),61.5% 6.3% 0 1px rgba(255,255,255,0.56),97.7% 22.2% 0 1px rgba(255,255,255,0.88),38.0% 43.3% 0 0px rgba(255,255,255,0.66),26.0% 44.1% 0 1px rgba(255,255,255,0.45),2.0% 42.5% 0 0.5px rgba(255,255,255,0.60),28.6% 21.5% 0 0px rgba(255,255,255,0.70),96.1% 11.0% 0 0px rgba(255,255,255,0.77),82.7% 0.6% 0 0.5px rgba(255,255,255,0.45),47.4% 1.7% 0 1px rgba(255,255,255,0.46),15.5% 44.5% 0 0.5px rgba(255,255,255,0.60),99.2% 23.3% 0 0px rgba(255,255,255,0.31),12.6% 12.7% 0 0.5px rgba(255,255,255,0.67),73.1% 1.2% 0 0.5px rgba(255,255,255,0.52),74.5% 26.6% 0 0px rgba(255,255,255,0.30),55.3% 30.9% 0 0px rgba(255,255,255,0.83),54.6% 0.7% 0 1px rgba(255,255,255,0.66),68.9% 42.9% 0 1px rgba(255,255,255,0.82),84.1% 21.4% 0 0px rgba(255,255,255,0.84),46.5% 34.1% 0 0.5px rgba(255,255,255,0.80),69.5% 19.5% 0 0.5px rgba(255,255,255,0.69),47.2% 14.0% 0 0px rgba(255,255,255,0.59),54.9% 22.4% 0 0.5px rgba(255,255,255,0.62),42.6% 24.4% 0 0px rgba(255,255,255,0.34),23.0% 36.9% 0 0px rgba(255,255,255,0.70),2.6% 32.5% 0 0px rgba(255,255,255,0.90),70.1% 2.2% 0 0px rgba(255,255,255,0.43),64.6% 42.9% 0 0px rgba(255,255,255,0.90)}
+.hero .moon{position:absolute;left:47%;top:13%;width:40px;height:40px;border-radius:50%;background:#fff4dc;box-shadow:0 0 50px 14px rgba(255,236,200,.22)}
+.hero svg.mt{position:absolute;left:0;bottom:0;width:100%;height:55%}
+.hero .city{position:absolute;left:0;right:0;bottom:2%;height:9%;background-image:radial-gradient(circle,rgba(255,206,140,.95) 0 1.1px,transparent 1.5px);background-size:21px 10px;opacity:.5;-webkit-mask-image:linear-gradient(0deg,#000,transparent);mask-image:linear-gradient(0deg,#000,transparent)}
+.greet{position:absolute;left:34px;top:28px}
+.hdrow{display:flex;align-items:center;gap:8px;height:32px}
+.hdate{font-size:15px;font-weight:600;color:rgba(255,255,255,.78);margin-right:4px}
+.hnav{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:rgba(255,255,255,.75);background:rgba(255,255,255,.08)}
+.hnav svg{width:15px;height:15px}.hnav[disabled]{opacity:.3;pointer-events:none}
+.hnav{position:relative}.hnav::after{content:"";position:absolute;inset:-7px;border-radius:50%}
+.greet h1{font-size:54px;font-weight:700;letter-spacing:-.03em;line-height:1.05;margin-top:2px;text-shadow:0 2px 24px rgba(0,0,0,.35)}
+.hwx{margin-top:10px;font-size:15px;color:rgba(255,255,255,.8)}.hwx b{font-size:22px;font-weight:500;margin-right:4px}
+.ask{position:absolute;left:34px;bottom:28px;width:560px;height:58px;border-radius:999px;display:flex;align-items:center;gap:12px;padding:0 7px;
+  background:rgba(8,8,18,.42);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+.ask .mic{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#3fd0e8,#2fd5b0);color:#00151a;box-shadow:0 0 24px rgba(63,208,232,.45)}
+.ask .mic svg{width:22px;height:22px}
+.ask input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font:inherit;font-size:16px}
+.ask input::placeholder{color:rgba(255,255,255,.7)}
+.ask .add{height:44px;padding:0 20px;border-radius:999px;background:rgba(255,255,255,.14);font-weight:600;font-size:14px}
+.hright{position:absolute;right:22px;top:22px;bottom:22px;width:420px;display:flex;flex-direction:column;gap:14px}
+.glass.dk{background:rgba(10,10,24,.34)}
+.hero .routines{flex:1;min-height:0;padding:16px 14px 0}
+.hero .np{flex:none;height:104px;padding:12px}
+.hero .np-art{width:80px}
+/* the grid under the hero */
+.lg{flex:1;min-height:0;display:grid;grid-template-columns:1.3fr 1.1fr .82fr;grid-template-rows:158px minmax(0,1fr) 104px;gap:var(--gap)}
+.lg .rings[aria-label="Health"]{grid-column:1;grid-row:1;justify-content:center;gap:30px}
+.lg .activity{grid-column:2;grid-row:1;justify-content:center}
+.lg .pad{grid-column:3;grid-row:1/3}
+.lg .row3{grid-column:1/3;grid-row:2/4}
+.lg .plants{grid-column:3;grid-row:3}
+.lg .date{display:none}
+.clab{position:absolute;left:20px;top:16px;font-size:12.5px;font-weight:700;color:var(--ink-3);letter-spacing:.05em;text-transform:uppercase}
+.day>.weather{flex:none;height:78px}
+.pop .rems{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0 0 8px}
+
+/* plants: the two that need water soonest, as rows */
+.lg .plants{padding:12px 16px;justify-content:center;gap:6px}
+.clab2{font-size:11.5px;font-weight:700;color:var(--ink-3);letter-spacing:.05em;text-transform:uppercase}
+.lg .plist{flex:none;display:flex;flex-direction:row;gap:14px;padding:0;overflow:visible;scroll-snap-type:none;-webkit-mask-image:none;mask-image:none}
+.lg .plist::after{display:none}
+.lg .plant{width:auto;flex:1;min-width:0;flex-direction:row;justify-content:flex-start;gap:12px;padding:2px 0;text-align:left}
+.lg .pring,.lg .pring>svg{width:50px;height:50px}
+.lg .pic img{width:36px;height:36px}
+.lg .pic svg{width:24px;height:24px}
+.lg .pname{font-size:16px}.lg .pnext{font-size:13px;margin-top:1px}
+.lg .ptext{min-width:0}
+/* pad: the tools fit the narrower card */
+.lg .ptools{gap:2px}.lg .swatch{width:22px;height:22px;margin:0 2px}
+/* music in the hero: title, speaker, bar and buttons */
+.hero .np{height:110px}.hero .np-artist{display:none}.hero .np-art{width:86px}
+
+/* ---------- routines: tiles in the hero, full list as picture cards in a panel ---------- */
+.hero .rtiles{flex:1;min-height:0;display:flex;flex-direction:column;padding:14px 16px 10px}
+.rtiles .cardhead{margin-bottom:10px;padding:0 2px}
+.rth{display:flex;align-items:baseline;gap:8px}
+.rtiles .rtitle{font-size:21px}.rtiles .rcount{font-size:14px;margin:0}
+.rtiles .batch{height:34px;font-size:13px;padding:0 14px}
+.tiles{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:8px}
+.tile{position:relative;display:flex;align-items:center;gap:10px;padding:8px 12px 8px 8px;border-radius:18px;text-align:left;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);min-width:0}
+.tile .ill{flex:none;width:50px;height:50px;display:grid;place-items:center;color:var(--ink-3)}
+.tile .ill img{width:50px;height:50px}.tile .ill svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.6}
+.tile .tt{min-width:0;padding-right:18px}
+.tile b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:14.5px;font-weight:600;letter-spacing:-.01em;line-height:1.2;overflow:hidden}
+.tile small{display:block;font-size:12.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.carry small{color:var(--amber)}
+.tck{position:absolute;right:8px;top:8px;width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.3);display:grid;place-items:center;transition:background .22s,border-color .22s}
+.tck svg{width:12px;height:12px;stroke:#04211a;stroke-width:3;fill:none;stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .28s cubic-bezier(.2,.8,.2,1) .04s}
+.tile.ticked .tck{background:var(--done);border-color:var(--done)}.tile.ticked .tck svg{stroke-dashoffset:0}
+.tchev{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--ink-4)}.tchev svg{width:14px;height:14px}
+.tdone{display:none;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.tdone.show{display:flex}.tdone b{font-size:20px}.tdone span{font-size:14px;color:var(--ink-3)}
+.rall{margin-top:8px;height:24px;font-size:13px;font-weight:600;color:var(--cyan)}
+/* the panel */
+.rpanel{position:fixed;z-index:25;left:50%;top:50%;width:1120px;height:780px;transform:translate(-50%,-50%) scale(.92);opacity:0;pointer-events:none;
+  display:flex;flex-direction:column;padding:26px 26px 0;border-radius:32px;background:rgba(22,22,30,.82)}
+.rpanel.open{pointer-events:auto}
+.rpanel>.cardhead{margin-bottom:18px}
+.rpanel .rtitle{font-size:28px}.rpanel .rcount{font-size:16px;margin:0}
+.rpanel .routines{flex:1;min-height:0;padding:0;background:none;border:0;box-shadow:none;display:flex;flex-direction:column}
+.rpanel .rlist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:min-content;grid-auto-flow:row dense;gap:16px;align-content:start;padding:2px 2px 24px}
+.rpanel .rwrap>.ritem{margin:0}
+.rpanel .ritem{position:relative;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:4px;min-height:210px;padding:16px 18px 18px;border-radius:24px}
+.rpanel .ritem .check{position:absolute;right:14px;top:14px}
+.rpanel .ritem .rwhen{position:absolute;left:18px;top:18px}
+.rpanel .ricon{width:auto;height:auto;margin:22px auto 10px;align-self:center}
+.rpanel .ricon img{width:104px;height:104px;display:block}
+.rpanel .ricon svg{width:48px;height:48px}
+.rpanel .rtext{flex:none;width:100%}.rpanel .rname{font-size:18px}
+.rpanel .rwrap:has(.rgroup){grid-column:span 2}
+.rpanel .rgroup{margin:0}
+.rpanel .rgroup .ritem{min-height:0;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px}
+.rpanel .rgroup .ricon{margin:0}.rpanel .rgroup .ricon img{width:72px;height:72px}
+.rpanel .rgroup .ritem .check{position:relative;right:auto;top:auto}
+.rpanel .rlist{align-items:start}
+.rpanel .rwrap>.ritem{height:200px;min-height:0}
+.rpanel .subsin{padding:0 14px 12px 14px}
+.subimg{width:34px;height:34px;flex:none}
+.rpanel .alldone{height:auto;flex:1}
+
+/* ---------- workout card: title + Log on the left, the figure rising into the hero, this month on the right ---------- */
+.lg .wk{overflow:visible;z-index:6;justify-content:flex-end}
+.wk .wbody{position:absolute;top:-112px;height:268px;width:auto;left:calc((100% - 27px) / 2 - 49px);pointer-events:none;z-index:6;
+  filter:drop-shadow(0 0 16px rgba(47,213,176,.25))}
+.wkt{position:absolute;left:20px;bottom:14px;display:flex;flex-direction:column;align-items:flex-start;z-index:7}
+.wtitle{display:flex;align-items:center;gap:7px;font-size:25px;font-weight:700;letter-spacing:-.025em;line-height:1.1;color:var(--ink)}
+.wtitle svg{width:15px;height:15px;color:var(--ink-4)}
+.wtitle[disabled] svg{display:none}
+.wlog{margin-top:9px;height:34px;min-width:96px;padding:0 16px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:6px;
+  background:linear-gradient(135deg,#3fd0e8,#2fd5b0);color:#00151a;font-weight:700;font-size:14px}
+.wlog svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3}
+.wlog.logged{background:rgba(47,213,176,.16);color:#2fd5b0}
+.cal{position:absolute;right:22px;top:50%;transform:translateY(-50%);display:grid;grid-template-columns:repeat(7,13px);gap:5px;z-index:7}
+.cal i{width:13px;height:13px;border-radius:4px;background:rgba(255,255,255,.08)}
+.cal i.e{background:transparent}
+.cal i.w{background:linear-gradient(135deg,#3fd0e8,#2fd5b0);box-shadow:0 0 8px rgba(47,213,176,.55)}
+.cal i.t{outline:1.5px solid rgba(255,255,255,.7);outline-offset:1px}
+
+/* ---------- alerts: one list, each with Done / Later; a count on the rail ---------- */
+.pop{width:380px;max-height:640px;overflow-y:auto;scrollbar-width:none}
+.pop .poph{display:flex;align-items:center;justify-content:space-between;padding:8px 12px 6px}
+.pop .poph h2{padding:0}
+.arow{display:flex;gap:12px;padding:12px}
+.arow+.arow{border-top:1px solid rgba(255,255,255,.06)}
+.arow .nico{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08)}
+.arow .nico svg{width:17px;height:17px}
+.atext{flex:1;min-width:0}
+.atext b{display:block;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.atext span{display:block;font-size:13.5px;color:var(--ink-3);margin-top:1px}
+.aacts{display:flex;gap:8px;margin-top:10px}
+.aacts button{height:32px;padding:0 16px;border-radius:999px;font-size:13.5px;font-weight:600}
+.adone{background:linear-gradient(135deg,#3fd0e8,#2fd5b0);color:#00151a}
+.alater{background:rgba(255,255,255,.1);color:var(--ink-2)}
+.aempty{display:none;flex-direction:column;align-items:center;gap:3px;padding:26px 12px 30px;text-align:center}
+.aempty.show{display:flex}.aempty b{font-size:16px}.aempty span{font-size:13.5px;color:var(--ink-3)}
+.abadge{position:absolute;top:-7px;right:-11px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--rose);color:#fff;
+  font-size:11px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 0 0 2px #000}
+.abadge[hidden]{display:none}
 </style>
 <link rel="stylesheet" href="food/food.css">
 </head>
-<body>
+<body class="onday">
 <div class="ambient" aria-hidden="true"><i class="a1"></i><i class="a2"></i></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -739,6 +897,15 @@ svg{stroke-linecap:round;stroke-linejoin:round}
 </svg>
 
 <div class="app">
+  <nav class="rail" id="tabs" aria-label="Sections">
+    <span class="tabpill" id="tabpill"></span>
+    <button class="tab on" data-tab="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Day</span></button><button class="tab" data-tab="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg><span>To-do</span></button><button class="tab" data-tab="food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5a2 2 0 0 0 2 2M9 3v5a2 2 0 0 1-2 2M17 21V3c-2 1-3 4-3 8h3"/></svg><span>Food</span></button><button class="tab" data-tab="fitness"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg><span>Fitness</span></button><button class="tab" data-tab="cleaning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v7M8 10h8l1 4H7zM7 14l-1 7h12l-1-7M10 17v4M14 17v4"/></svg><span>Cleaning</span></button>
+    <span class="railsp"></span>
+    <button class="rbtn press" id="bellBtn" aria-label="Alerts"><span class="rbd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 21h4"/></svg><span class="abadge" id="aBadge"></span></span><span>Alerts</span></button>
+    <button class="rbtn press" id="analyticsBtn" aria-label="Insights"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>Insights</span></button>
+    <button class="rbtn press" id="settingsBtn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M21.5 12h-3M5.5 12h-3M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1M18.7 18.7l-2.1-2.1M7.4 7.4L5.3 5.3"/></svg><span>Settings</span></button>
+  </nav>
+  <div class="col">
   <header class="top">
     <div class="dateblock">
       <div>
@@ -751,70 +918,33 @@ svg{stroke-linecap:round;stroke-linejoin:round}
       </div>
       <button class="todaychip chip press" id="backToday">Back to today</button>
     </div>
-
-    <nav class="tabs glass" id="tabs" aria-label="Sections">
-      <span class="tabpill" id="tabpill"></span>
-      <button class="tab on" data-tab="day">Day</button>
-      <button class="tab" data-tab="todo">To-do</button>
-      <button class="tab" data-tab="food">Food</button>
-      <button class="tab" data-tab="fitness">Fitness</button>
-      <button class="tab" data-tab="cleaning">Cleaning</button>
-    </nav>
-
-    <div class="actions">
-      <button class="iconbtn glass press" id="analyticsBtn" aria-label="Analytics"><svg><use href="#i-bars"/></svg></button>
-      <button class="iconbtn glass press" id="bellBtn" aria-label="Notifications"><svg><use href="#i-bell"/></svg><span class="dot"></span></button>
-      <button class="iconbtn glass press" id="settingsBtn" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
-    </div>
   </header>
 
   <main class="main">
     <section class="view" id="view-day">
       <div class="day">
-        <div class="leftcol">
-        <!-- Routines -->
-        <section class="glass routines" aria-label="Routines">
-          <div class="cardhead">
-            <div>
-              <div class="rtitle">Routines</div>
-              <div class="rcount" id="rcount"></div>
+        <section class="hero" aria-label="Today"><div class="stars"><i></i></div><i class="moon"></i>
+<svg class="mt" viewBox="0 0 1600 400" preserveAspectRatio="none"><path d="M0,400 L0,183 L36,183 L73,149 L109,117 L145,143 L182,161 L218,174 L255,159 L291,167 L327,176 L364,182 L400,156 L436,150 L473,142 L509,159 L545,183 L582,183 L618,183 L655,179 L691,161 L727,125 L764,89 L800,86 L836,72 L873,63 L909,93 L945,95 L982,100 L1018,79 L1055,43 L1091,40 L1127,40 L1164,41 L1200,79 L1236,93 L1273,68 L1309,98 L1345,121 L1382,139 L1418,171 L1455,183 L1491,183 L1527,172 L1564,183 L1600,183 L1600,400 Z" fill="#4a3156" opacity=".75"/><path d="M0,400 L0,215 L36,193 L73,187 L109,168 L145,150 L182,150 L218,173 L255,190 L291,205 L327,190 L364,192 L400,179 L436,161 L473,150 L509,150 L545,174 L582,192 L618,210 L655,226 L691,209 L727,199 L764,206 L800,219 L836,238 L873,254 L909,231 L945,237 L982,246 L1018,247 L1055,229 L1091,227 L1127,204 L1164,229 L1200,249 L1236,252 L1273,240 L1309,254 L1345,254 L1382,254 L1418,254 L1455,254 L1491,249 L1527,254 L1564,250 L1600,231 L1600,400 Z" fill="#2a1c36"/><path d="M0,400 L0,314 L36,324 L73,316 L109,320 L145,312 L182,306 L218,317 L255,311 L291,314 L327,313 L364,312 L400,312 L436,305 L473,312 L509,304 L545,298 L582,290 L618,290 L655,290 L691,298 L727,296 L764,290 L800,290 L836,300 L873,291 L909,294 L945,291 L982,294 L1018,291 L1055,295 L1091,295 L1127,298 L1164,307 L1200,308 L1236,301 L1273,292 L1309,301 L1345,301 L1382,294 L1418,304 L1455,305 L1491,310 L1527,318 L1564,314 L1600,311 L1600,400 Z" fill="#0d0912"/></svg><i class="city"></i>
+
+          <div class="greet">
+            <div class="hdrow"><span class="hdate" id="hDate"></span>
+              <button class="hnav press" id="hPrev" aria-label="Previous day"><svg><use href="#i-left"/></svg></button><button class="hnav press" id="hNext" aria-label="Next day"><svg><use href="#i-right"/></svg></button>
+              <button class="todaychip chip press" id="hToday">Back to today</button></div>
+            <h1 id="hHello">Hello</h1>
+            <div class="hwx" id="hWx">&nbsp;</div>
+          </div>
+          <div class="ask"><button class="mic press" id="askMic" aria-label="Speak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button><input id="askText" type="text" placeholder="Say or type anything…" autocomplete="off" enterkeyhint="done"><button class="add press" id="askAdd">Add</button></div>
+          <div class="hright">
+            <section class="glass dk rtiles" aria-label="Routines">
+            <div class="cardhead">
+              <div class="rth"><span class="rtitle">Routines</span><span class="rcount" id="rcount"></span></div>
+              <button class="batch press" id="batchBtn" hidden>Morning done</button>
             </div>
-            <button class="batch press" id="batchBtn" hidden>Morning done</button>
-          </div>
-          <div class="rlist" id="rlist"></div>
-          <div class="alldone" id="alldone">
-            <div class="orb"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></div>
-            <h2 class="adh">You're done</h2>
-            <p>Nothing left for today.</p>
-          </div>
-          <div class="donebar" id="donebar">
-            <button class="donetoggle" id="doneToggle" aria-expanded="false"><svg viewBox="0 0 24 24"><use href="#i-right"/></svg><span id="doneLabel">Done</span></button>
-            <div class="donelist" id="donelist"></div>
-          </div>
-        </section>
-
-        <!-- Long-term reminders: only what is due; tap when done, it comes back after its interval -->
-        <section class="glass rems" aria-label="Reminders" id="rems">
-          <div class="cardhead"><div class="ttitle">Reminders</div><span class="sample">Sample</span></div>
-        </section>
-        </div>
-
-        <div class="right">
-          <div class="row1">
-            <!-- Health: just the rings -->
-            <section class="glass rings" aria-label="Health">
-              <div class="hring" id="ringSleep" role="img" aria-label="Sleep score 84"></div>
-              <div class="hring" id="ringCycle" role="img"></div>
-            </section>
-
-            <!-- Activity: steps + today's workout, same ring style; tap the workout ring when done -->
-            <section class="glass rings activity" aria-label="Activity">
-              <div class="hring" id="ringSteps" role="img" aria-label="6,240 steps of 10,000"></div>
-              <button class="hring" id="wBtn"><span id="wRing"></span><div class="hin"><svg id="wFig" viewBox="0 0 24 24" class="wfig" aria-hidden="true"></svg><div class="hnum wn" id="wName">Legs</div></div></button>
-              <button class="wswitch chip press" id="wSwitch" aria-label="Switch workout"><svg><use href="#i-swap"/></svg></button>
-            </section>
-            <!-- Now playing: Spotify (sample songs until it's connected) -->
-            <section class="glass np" aria-label="Now playing">
+            <div class="tiles" id="rtiles"></div>
+            <div class="tdone" id="tdone"><b>You're done</b><span>Nothing left for today.</span></div>
+            <button class="rall press" id="rAll">See all</button>
+          </section>
+            <section class="glass dk np" aria-label="Now playing">
               <div class="np-wash" id="npWash"></div>
               <div class="np-art" id="npArt"></div>
               <div class="np-body">
@@ -838,9 +968,30 @@ svg{stroke-linecap:round;stroke-linejoin:round}
               </div>
             </section>
           </div>
-
-            <!-- Weather -->
-            <section class="glass weather" aria-label="Weather">
+        </section>
+        <div class="lg">
+          <section class="glass rings" aria-label="Health">
+              <div class="hring" id="ringSleep" role="img" aria-label="Sleep score 84"></div>
+              <div class="hring" id="ringCycle" role="img"></div>
+            <div class="hring" id="ringSteps" role="img" aria-label="6,240 steps of 10,000"></div></section>
+          <section class="glass activity wk" aria-label="Workout">
+            <div class="clab">Workout</div>
+            <img class="wbody" id="wBody" src="img/fig/legs.png" alt="">
+            <div class="wkt">
+              <button class="wtitle press" id="wSwitch" aria-label="Switch workout"><span id="wName">Legs</span><svg><use href="#i-swap"/></svg></button>
+              <button class="wlog press" id="wBtn">Log</button>
+            </div>
+            <div class="cal" id="wCal" aria-hidden="true"></div>
+          </section>
+          <section class="glass pad" id="pad" aria-label="Drawing pad" hidden></section>
+          <section class="glass row3" aria-label="Home">
+            <div class="homec"><div class="controls" id="controls"></div></div>
+            <div class="airc" aria-label="Air quality" id="air"></div>
+          </section>
+          <section class="glass plants" id="plants" aria-label="Plants"></section>
+          <section class="glass date" id="date" aria-label="Date night"></section>
+        </div>
+        <section class="glass weather" aria-label="Weather">
               <div class="wnow">
                 <svg class="big" id="wNowIcon"><use href="#w-part"/></svg>
                 <div>
@@ -850,19 +1001,6 @@ svg{stroke-linecap:round;stroke-linejoin:round}
               </div>
               <div class="week" id="week"></div>
             </section>
-
-          <!-- Home + Air: two cards, same language as the top row -->
-          <section class="glass row3" aria-label="Home">
-            <div class="homec"><div class="controls" id="controls"></div></div>
-            <div class="airc" aria-label="Air quality" id="air"></div>
-          </section>
-          <!-- Plants and Date night: their own cards. With no date night planned, a drawing pad takes its place -->
-          <div class="row4" id="row4">
-            <section class="glass plants" id="plants" aria-label="Plants"></section>
-            <section class="glass date" id="date" aria-label="Date night"></section>
-            <section class="glass pad" id="pad" aria-label="Drawing pad" hidden></section>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -893,14 +1031,30 @@ svg{stroke-linecap:round;stroke-linejoin:round}
       <div class="soon"><div class="glass"><h2 id="soonTitle">To-do</h2><p>This page comes next.</p></div></div>
     </section>
   </main>
+  </div>
 </div>
 
 <div class="scrim" id="scrim" aria-hidden="true"></div>
-<div class="pop" id="pop" role="dialog" aria-label="Notifications">
-  <h2 class="poph">Notifications</h2>
-  <div class="note"><div class="nico" style="color:var(--amber)"><svg><use href="#i-air"/></svg></div><div><b>Living room CO₂ is rising</b><span>1,080 ppm · open a window for 10 minutes</span></div></div>
-  <div class="note"><div class="nico" style="color:var(--cyan)"><svg><use href="#i-cal"/></svg></div><div><b>Dentist check-up is due</b><span>Last visit was 6 months ago</span></div></div>
-  <div class="note"><div class="nico" style="color:var(--rose)"><svg><use href="#i-cycle"/></svg></div><div><b>Ovulation window soon</b><span>In about 2 days</span></div></div>
+<div class="pop" id="pop" role="dialog" aria-label="Alerts">
+  <div class="poph"><h2>Alerts</h2><span class="sample">Sample</span></div>
+  <div class="alist" id="rems"></div>
+  <div class="aempty" id="aEmpty"><b>All clear</b><span>Nothing needs you right now.</span></div>
+</div>
+<div class="rpanel glass" id="rpanel" role="dialog" aria-label="All routines">
+  <div class="cardhead"><div class="rth"><span class="rtitle">Routines</span><span class="rcount" id="rcount2"></span></div><button class="iconbtn chip press" id="rClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+  <section class="routines">
+  <div class="rlist" id="rlist"></div>
+          <div class="alldone" id="alldone">
+            <div class="orb"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></div>
+            <h2 class="adh">You're done</h2>
+            <p>Nothing left for today.</p>
+          </div>
+          <div class="donebar" id="donebar">
+            <button class="donetoggle" id="doneToggle" aria-expanded="false"><svg viewBox="0 0 24 24"><use href="#i-right"/></svg><span id="doneLabel">Done</span></button>
+            <div class="donelist" id="donelist"></div>
+          </div>
+        
+  </section>
 </div>
 <div class="wsheet" id="wsheet" role="dialog" aria-label="Weather details"></div>
 <div class="asheet" id="asheet" role="dialog" aria-label="Add a to-do">
@@ -1026,6 +1180,13 @@ function routinesFor(k) {
     return r.days === 'daily' || r.days.includes(dow);
   }).sort((a, b) => (a.bonus ? 1 : 0) - (b.bonus ? 1 : 0)); // optional ones always come last
 }
+// glossy pictures: a routine can name its own (img), otherwise its icon picks a matching object
+const ICON_IMG = {sunrise: 'sunscreen', drop: 'droplet', tube: 'tube-mint', capsule: 'capsule-amber', tablet: 'tablet-red', sun: 'softgel-gold',
+  scoop: 'scoop', foam: 'foam-can', mask: 'led-mask', sparkle: 'reset', tooth: 'floss', bottle: 'pump-blue'};
+const imgOf = r => r.img ? r.img : ICON_IMG[r.icon] ? `img/icons/${ICON_IMG[r.icon]}.png` : null;
+const SUB_IMG = [['nail', 'clipper'], ['tongue', 'tongue-scraper'], ['ear', 'cotton-bud'], ['shav', 'razor'], ['scrub', 'sponge'], ['pierc', 'hoop']];
+const subImg = (sid, label) => { const m = SUB_IMG.find(([w]) => (sid + ' ' + label).toLowerCase().includes(w)); return m ? `img/icons/${m[1]}.png` : null; };
+const iconHtml = r => { const i = imgOf(r); return i ? `<img src="${i}" alt="">` : `<svg><use href="#r-${r.icon}"/></svg>`; };
 const whenLabel = s => s === 1 ? 'AM' : s === 3 ? 'PM' : '';
 
 /* ================= render routines ================= */
@@ -1049,7 +1210,7 @@ function groupEl(r) {
     return (r._carry ? 'From Sunday · ' : '') + (left === total ? `${total} to do` : `${total - left} of ${total} done`); };
   const pct = () => 1 - subsLeft(k, r).length / r.subs.length;
   head.innerHTML = `<span class="check prog"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" /></svg></span>
-    <span class="ricon"><svg><use href="#r-${r.icon}"/></svg></span>
+    <span class="ricon">${iconHtml(r)}</span>
     <span class="rtext"><span class="rname">${r.name}</span><div class="rdetail"></div></span>
     <span class="chev"><svg viewBox="0 0 24 24"><use href="#i-right"/></svg></span>`;
   const paintHead = () => { head.querySelector('.rdetail').textContent = subtitle();
@@ -1059,7 +1220,8 @@ function groupEl(r) {
   subsLeft(k, r).forEach(([sid, label]) => {
     const sw = document.createElement('div'); sw.className = 'subwrap';
     const b = document.createElement('button'); b.className = 'sub';
-    b.innerHTML = `<span class="check sm"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></span><span>${label}</span>`;
+    const si = subImg(sid, label);
+    b.innerHTML = `<span class="check sm"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></span>${si ? `<img class="subimg" src="${si}" alt="">` : ''}<span>${label}</span>`;
     sw.appendChild(b); inner.appendChild(sw);
     b.addEventListener('pointerdown', () => spring(b, 's', 0.97, {damping: 1, response: 0.18, apply: setScale(b)}));
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => spring(b, 's', 1, {damping: 0.7, response: 0.32, apply: setScale(b)})));
@@ -1098,7 +1260,7 @@ function itemEl(r) {
   b.className = 'ritem' + (r.bonus ? ' bonus' : '') + (r._carry ? ' carry' : '');
   const detail = r._carry ? 'Carried over from Sunday' : (r.detail || '');
   b.innerHTML = `<span class="check"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></span>
-    <span class="ricon"><svg><use href="#r-${r.icon}"/></svg></span>
+    <span class="ricon">${iconHtml(r)}</span>
     <span class="rtext"><span class="rname">${r.name}</span>${detail ? `<div class="rdetail">${detail}</div>` : ''}</span>
     <span class="rwhen">${whenLabel(r.slot)}</span>`;
   wrap.appendChild(b);
@@ -1142,7 +1304,9 @@ doneToggle.onclick = () => { doneOpen = !doneOpen; setDoneHeight(true); };
 function updateMeta(items = routinesFor(viewKey)) {
   const open = items.filter(r => !isDone(viewKey, r.id));
   const left = open.filter(r => !r.bonus).length;
-  document.getElementById('rcount').textContent = left ? `${left} left` : (open.length ? 'Only optional left' : 'All done');
+  const ctxt = left ? `${left} left` : (open.length ? 'Only optional left' : 'All done');
+  document.getElementById('rcount').textContent = ctxt; document.getElementById('rcount2').textContent = ctxt;
+  renderTiles(items);
   const morning = open.some(r => r.slot === 1), evening = open.some(r => r.slot === 3);
   batchBtn.hidden = !(morning || evening);
   batchBtn.textContent = morning ? 'Morning done' : 'Evening done';
@@ -1151,6 +1315,47 @@ function updateMeta(items = routinesFor(viewKey)) {
   document.getElementById('alldone').classList.toggle('show', all);
   rlist.style.display = all ? 'none' : '';
 }
+
+/* ================= routines tiles (hero card): the next four; tap to tick, Reset day opens the full list ================= */
+const rtiles = document.getElementById('rtiles');
+function renderTiles(items = routinesFor(viewKey)) {
+  const open = items.filter(r => !isDone(viewKey, r.id));
+  rtiles.innerHTML = '';
+  open.slice(0, 4).forEach(r => {
+    const t = document.createElement('button'); t.className = 'tile' + (r._carry ? ' carry' : ''); t.dataset.id = r.id;
+    const sub = r.subs ? `${subsLeft(viewKey, r).length} to do` : r._carry ? 'From Sunday' : (r.detail || whenLabel(r.slot) || '');
+    t.innerHTML = `<span class="ill">${iconHtml(r)}</span><span class="tt"><b></b><small></small></span>${r.subs ? '<span class="tchev"><svg viewBox="0 0 24 24"><use href="#i-right"/></svg></span>' : '<span class="tck"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></span>'}`;
+    t.querySelector('b').textContent = r.name; t.querySelector('small').textContent = sub;
+    t.addEventListener('pointerdown', () => spring(t, 's', 0.96, {damping: 1, response: 0.18, apply: setScale(t)}));
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => t.addEventListener(ev, () => spring(t, 's', 1, {damping: 0.7, response: 0.32, apply: setScale(t)})));
+    let pending = null;
+    t.addEventListener('click', () => {
+      if (r.subs) { setPanel(true); return; } // mini tasks live in the full list
+      if (pending) { clearTimeout(pending); pending = null; t.classList.remove('ticked'); setDone(viewKey, r.id, false); return; } // changed my mind
+      t.classList.add('ticked'); pulse(t.querySelector('.tck')); setDone(viewKey, r.id, true);
+      pending = setTimeout(() => {
+        pending = null;
+        spring(t, 'o', 0, {from: 1, damping: 1, response: 0.26, apply: v => t.style.opacity = Math.max(0, v), done: () => { renderRoutines(); }});
+        say(`${r.name} done`, () => undo(r));
+      }, 520);
+    });
+    rtiles.appendChild(t);
+  });
+  const more = open.length;
+  document.getElementById('rAll').textContent = items.length ? `See all ${items.length}` : 'See all';
+  document.getElementById('tdone').classList.toggle('show', !open.length);
+}
+
+/* ================= all routines: a big panel of picture cards ================= */
+const rpanel = document.getElementById('rpanel');
+let panelOpen = false;
+function setPanel(open) {
+  panelOpen = open; rpanel.classList.toggle('open', open); setScrim();
+  spring(rpanel, 's', open ? 1 : 0.92, {damping: open ? 0.86 : 1, response: 0.34, apply: v => rpanel.style.transform = `translate(-50%,-50%) scale(${v})`});
+  spring(rpanel, 'o', open ? 1 : 0, {damping: 1, response: 0.22, apply: v => rpanel.style.opacity = Math.max(0, Math.min(1, v))});
+}
+document.getElementById('rAll').onclick = () => setPanel(true);
+document.getElementById('rClose').onclick = () => setPanel(false);
 
 /* tap: feedback on press, commit on release, fold away; tapping again before it folds cancels */
 function attachTap(b, wrap, r) {
@@ -1247,6 +1452,11 @@ function renderDate() {
   dateSub.textContent = diff === 0 ? md : md + (diff === -1 ? ` · ${wd}` : '');
   document.getElementById('nextDay').disabled = diff >= 0;
   document.getElementById('backToday').classList.toggle('show', diff !== 0);
+  const hr = new Date().getHours();
+  document.getElementById('hHello').textContent = diff !== 0 ? (diff === -1 ? 'Yesterday' : wd) : hr >= 4 && hr < 12 ? 'Good morning' : hr >= 12 && hr < 18 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('hDate').textContent = `${wd} · ${md}`;
+  document.getElementById('hNext').disabled = diff >= 0;
+  document.getElementById('hToday').classList.toggle('show', diff !== 0);
   window.homeViewKey = viewKey; dispatchEvent(new CustomEvent('homeday', {detail: viewKey})); // Food follows the same day
 }
 function goDay(n, fromX, vel) {
@@ -1302,6 +1512,12 @@ window.homeGoTo = k => { if (diffDays(k, todayKey()) > 0) return; viewKey = k; r
 document.getElementById('prevDay').onclick = () => goDay(-1);
 document.getElementById('nextDay').onclick = () => goDay(1);
 document.getElementById('backToday').onclick = () => goDay(0);
+document.getElementById('hPrev').onclick = () => goDay(-1);
+document.getElementById('hNext').onclick = () => goDay(1);
+document.getElementById('hToday').onclick = () => goDay(0);
+// Say or type anything: the part that understands it comes in a later step
+document.getElementById('askMic').onclick = () => say('Voice comes in a later step');
+document.getElementById('askAdd').onclick = () => say('Typing to add comes in a later step');
 
 /* ================= workout: Push / Pull / Legs ================= */
 const ROT = ['Push', 'Pull', 'Legs'];
@@ -1313,40 +1529,44 @@ function plannedFor(k) {
   return ROT[(ROT.indexOf(last) + 1) % 3];
 }
 const wBtn = document.getElementById('wBtn');
-// workout ring: empty track until you tap it, then it closes in the blue → teal gradient (like steps closing at 10,000)
-let wFill = 0;
-function paintWorkoutRing(f) {
-  document.getElementById('wRing').innerHTML = ringSvg(
-    `<defs><linearGradient id="gWork" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${RS}" y2="${RS}"><stop offset="0" stop-color="#3d8bff"/><stop offset="1" stop-color="#2fd5b0"/></linearGradient></defs>` +
-    track('#3d8bff', .2) + (f > 0.002 ? `<circle cx="${RS/2}" cy="${RS/2}" r="${RR}" fill="none" stroke="url(#gWork)" stroke-width="${SW}" stroke-linecap="round" stroke-dasharray="${Math.max(.01, f * RC - (f < .999 ? SW : 0))} ${RC}" stroke-dashoffset="${-(f < .999 ? SW/2 : 0)}"/>` : ''));
+// Workout card: today's planned workout (title + figure), a Log button, and this month as little boxes (workout days glow)
+const W_IMG = {Legs: 'img/fig/legs.png', Push: 'img/fig/push.png', Pull: 'img/fig/pull.png'};
+function renderCal() {
+  const cal = document.getElementById('wCal'), d = fromKey(viewKey), y = d.getFullYear(), m = d.getMonth();
+  const first = isoDow(keyOf(new Date(y, m, 1))), days = new Date(y, m + 1, 0).getDate(), today = todayKey();
+  let h = '';
+  for (let i = 1; i < first; i++) h += '<i class="e"></i>'; // Monday first
+  for (let n = 1; n <= days; n++) {
+    const k = keyOf(new Date(y, m, n));
+    h += `<i class="${store.workouts[k] ? 'w' : ''}${k === today ? ' t' : ''}"></i>`;
+  }
+  cal.innerHTML = h;
 }
 function renderWorkout(animate = false) {
   const logged = store.workouts[viewKey];
   const wname = logged || plannedFor(viewKey);
-  document.getElementById('wName').textContent = wname;
-  paintFigure(wname);
+  const body = document.getElementById('wBody');
+  const paint = () => { document.getElementById('wName').textContent = wname; body.src = W_IMG[wname]; };
+  if (animate && !body.src.endsWith(W_IMG[wname])) crossfade(document.querySelector('.wk'), paint); else paint();
   wBtn.classList.toggle('logged', !!logged);
-  wBtn.setAttribute('aria-label', `${wname} workout, ${logged ? 'done' : 'not done yet'}. Tap to ${logged ? 'undo' : 'mark done'}`);
-  const target = logged ? 1 : 0;
-  if (animate) spring(wBtn, 'f', target, {from: wFill, damping: 1, response: 0.6, apply: v => { wFill = Math.max(0, Math.min(1, v)); paintWorkoutRing(wFill); }});
-  else { wFill = target; spring(wBtn, 'f', target, {from: target, apply(){}}); paintWorkoutRing(target); }
-  document.getElementById('wSwitch').style.visibility = logged ? 'hidden' : 'visible';
+  wBtn.innerHTML = logged ? '<svg viewBox="0 0 24 24"><use href="#i-check"/></svg>Logged' : 'Log';
+  wBtn.setAttribute('aria-label', `${wname} workout, ${logged ? 'logged. Tap to undo' : 'not logged yet. Tap to log'}`);
+  document.getElementById('wSwitch').disabled = !!logged;
+  renderCal();
 }
-wBtn.addEventListener('pointerdown', () => spring(wBtn, 's', 0.94, {damping: 1, response: 0.18, apply: setScale(wBtn)}));
-['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => wBtn.addEventListener(ev, () => spring(wBtn, 's', 1, {damping: 0.7, response: 0.32, apply: setScale(wBtn)})));
 wBtn.addEventListener('click', () => {
-  if (store.workouts[viewKey]) delete store.workouts[viewKey];
+  const was = store.workouts[viewKey];
+  if (was) delete store.workouts[viewKey];
   else store.workouts[viewKey] = plannedFor(viewKey);
-  save(); renderWorkout(true);
-  if (store.workouts[viewKey]) setTimeout(() => pulse(document.getElementById('wRing'), 1.2), 380); // pulse as the ring closes
+  save(); renderWorkout();
+  if (!was) { pulse(wBtn, 1.1); const t = document.querySelector('#wCal i.t'); if (t && viewKey === todayKey()) pulse(t, 1.6); }
 });
 document.getElementById('wSwitch').onclick = () => {
+  if (store.workouts[viewKey]) return;
   const cur = plannedFor(viewKey);
   store.wOverride[viewKey] = ROT[(ROT.indexOf(cur) + 1) % 3]; save();
-  crossfade(document.querySelector('#wBtn .hin'), () => renderWorkout());
+  crossfade(document.querySelector('.wk'), () => renderWorkout());
 };
-
-function paintFigure(name) { document.getElementById('wFig').innerHTML = `<use href="#fig-${name}"/>`; }
 
 /* ================= health rings (sample numbers until Apple Health is linked) ================= */
 const RS = 88, SW = 8, RR = (RS - SW) / 2 - 1, RC = 2 * Math.PI * RR;
@@ -1403,7 +1623,7 @@ const wsheet = document.getElementById('wsheet');
 let sheetOpen = false;
 const scrim = document.getElementById('scrim');
 function setScrim() {
-  const on = popOpen || sheetOpen || addOpen || itemOpen || histOpen || padBig; // only ever called after everything is set up
+  const on = popOpen || sheetOpen || addOpen || itemOpen || histOpen || padBig || panelOpen; // only ever called after everything is set up
   scrim.classList.toggle('on', on);
   spring(scrim, 'o', on ? 1 : 0, {damping: 1, response: 0.3, apply: v => scrim.style.opacity = Math.max(0, Math.min(1, v))});
 }
@@ -1430,6 +1650,9 @@ function openDay(i, el) {
       <div><b>${d.uv}</b><span>UV index</span></div><div><b>${d.rise} · ${d.set}</b><span>Sunrise · sunset</span></div></div>`;
   setSheet(true, el);
 }
+// the "now" part of the strip opens today's details too
+const wnowEl = document.querySelector('.wnow'); wnowEl.classList.add('press'); wnowEl.style.cursor = 'pointer';
+wnowEl.addEventListener('click', e => { e.stopPropagation(); const t = document.querySelector('#week .wd[data-i="0"]'); openDay(0, t || wnowEl); });
 document.getElementById('week').addEventListener('click', e => { const el = e.target.closest('.wd'); if (el) { e.stopPropagation(); openDay(+el.dataset.i, el); } });
 document.addEventListener('pointerdown', e => { if (sheetOpen && !wsheet.contains(e.target) && !e.target.closest('.wd')) setSheet(false); });
 function renderWeek() {
@@ -1454,6 +1677,7 @@ function renderWeek() {
     document.getElementById('wPlace').textContent = PLACE.name + ' · sample';
   }
   weekDays = days;
+  { const c = wx ? wx.current.weather_code : days[0].c; document.getElementById('hWx').innerHTML = `<b>${document.getElementById('wNowTemp').textContent}</b> ${WDESC(c)} · ${PLACE.name}`; }
   week.innerHTML = days.map((d, i) => {
     const name = d.k === t ? 'Today' : fromKey(d.k).toLocaleDateString('en-GB', {weekday: 'short'});
     return `<div class="wd${d.k === viewKey ? ' today' : ''}" data-i="${i}" role="button" tabindex="0" aria-label="${name} weather details"><span class="n">${name}</span><span class="wr"><svg><use href="#${iconFor(d.c)}"/></svg><span class="t">${d.hi}°<span>${d.lo}°</span></span></span></div>`;
@@ -1513,6 +1737,9 @@ document.getElementById('air').innerHTML = AIR.map(r => `<div class="room">
 /* ================= plants (sample list; tap a plant when you've watered it) ================= */
 // The ring is how much time is left until the next watering: full = just watered, empty = water today.
 // Green while there's plenty of time, amber in the last stretch, soft red on the day.
+// the old sample plants make way for the one real plant so far (the bonsai)
+const OLD_SAMPLE_PLANTS = ['pothos', 'basil', 'monstera', 'fig', 'snake', 'lily', 'rosemary'];
+if (store.plants && store.plants.every(p => OLD_SAMPLE_PLANTS.includes(p.id))) { store.plants = [{id: 'bonsai', name: 'Bonsai', icon: 'bonsai', img: 'img/icons/bonsai.png', every: 2, last: todayKey()}]; save(); }
 if (!store.plants) {
   const t = todayKey(), ago = n => addDays(t, -n);
   store.plants = [
@@ -1526,7 +1753,7 @@ if (!store.plants) {
   ];
   save();
 }
-const PCOL = {good: '#5fd98f', soon: '#ffc46b', due: '#ff7b7b'};
+const PCOL = {good: '#2fd5b0', soon: '#3fd0e8', due: '#5fb4ff'}; // blue-green family, like the rest of the page
 const PR = 27, PC = 2 * Math.PI * PR;
 const plantLeft = p => p.every - diffDays(todayKey(), p.last); // days until next watering
 function plantState(p) {
@@ -1536,7 +1763,7 @@ function plantState(p) {
   return {frac, state, txt};
 }
 const plantsEl = document.getElementById('plants');
-plantsEl.innerHTML = `<div class="mhead"><svg><use href="#i-drop"/></svg>Plants</div><div class="plist" id="plist"></div>`;
+plantsEl.innerHTML = `<div class="clab2">Plants</div><div class="plist" id="plist"></div>`;
 function paintRing(el, frac, col) {
   el.innerHTML = `<circle cx="31" cy="31" r="${PR}" fill="none" stroke="${col}" stroke-opacity=".18" stroke-width="5"/>` +
     (frac > 0.01 ? `<circle cx="31" cy="31" r="${PR}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${Math.max(0.01, frac * PC - (frac < 0.99 ? 5 : 0))} ${PC}" stroke-dashoffset="${frac < 0.99 ? -2.5 : 0}"/>` : '');
@@ -1566,9 +1793,10 @@ function fadeInPlant(id) {
 function renderPlants() {
   const list = document.getElementById('plist'), keep = list.scrollLeft; list.innerHTML = '';
   // the thirstiest first
-  [...store.plants].sort((a, b) => plantLeft(a) / a.every - plantLeft(b) / b.every || (a.at || 0) - (b.at || 0)).forEach(p => { // ties: the one watered most recently goes last
+  // only the two that need water soonest
+  [...store.plants].sort((a, b) => plantLeft(a) / a.every - plantLeft(b) / b.every || (a.at || 0) - (b.at || 0)).slice(0, 2).forEach(p => { // ties: the one watered most recently goes last
     const b = document.createElement('button'); b.className = 'plant'; b.dataset.id = p.id;
-    b.innerHTML = `<div class="pring"><svg viewBox="0 0 62 62"></svg><div class="pic"><svg><use href="#p-${p.icon}"/></svg></div></div><div class="pname"></div><div class="pnext"></div>`;
+    b.innerHTML = `<div class="pring"><svg viewBox="0 0 62 62"></svg><div class="pic">${p.img ? `<img src="${p.img}" alt="">` : `<svg><use href="#p-${p.icon}"/></svg>`}</div></div><div class="ptext"><div class="pname"></div><div class="pnext"></div></div>`;
     b.querySelector('.pname').textContent = p.name;
     const ring = b.querySelector('.pring>svg'), next = b.querySelector('.pnext');
     let shown = plantState(p).frac;
@@ -1582,8 +1810,8 @@ function renderPlants() {
       // the ring fills back up
       spring(ring, 'f', 1, {from: shown, damping: 1, response: 0.6, apply: v => paint(Math.max(0, Math.min(1, v)))});
       setTimeout(() => pulse(b.querySelector('.pic')), 300);
-      const moving = setTimeout(() => movePlant(b, p.id), 850); // once the ring is full, it moves to the back of the line
-      say(`Watered ${p.name}`, () => { clearTimeout(moving); p.last = before; p.at = beforeAt; save(); const el = document.querySelector(`.plant[data-id="${p.id}"]`); el ? movePlant(el, p.id) : renderPlants(); });
+      const moving = setTimeout(() => crossfade(list, renderPlants), 900); // once the ring is full, the next thirstiest plant can take its place
+      say(`Watered ${p.name}`, () => { clearTimeout(moving); p.last = before; p.at = beforeAt; save(); crossfade(list, renderPlants); });
     });
     list.appendChild(b);
   });
@@ -1620,8 +1848,7 @@ const upcoming = () => store.dates.filter(d => d.when >= todayKey()).sort((a, b)
 function renderDateNight(animate) {
   if (store.dates.some(d => d.when < todayKey())) { store.dates = upcoming(); save(); }
   const list = upcoming(), el = document.getElementById('dnext'), later = document.getElementById('dlater');
-  dateEl.hidden = !list.length; document.getElementById('pad').hidden = !!list.length; // nothing planned: the drawing pad takes its place
-  if (!list.length) return;
+  dateEl.hidden = true; document.getElementById('pad').hidden = false; return; // date night is off the home screen now; the pad always shows
   const [first, ...rest] = list;
   const paint = () => {
     const n = diffDays(first.when, todayKey());
@@ -1768,7 +1995,7 @@ function padExpand(big) {
   setScrim();
 }
 document.getElementById('pExp').onclick = () => padExpand(!padBig);
-scrim.addEventListener('pointerdown', () => padExpand(false));
+scrim.addEventListener('pointerdown', () => { padExpand(false); if (panelOpen) setPanel(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape') padExpand(false); });
 
 /* ================= now playing (sample; becomes Spotify's "currently playing" once connected) ================= */
@@ -1821,10 +2048,10 @@ paintTrack(); paintPlay();
 /* ================= tabs ================= */
 const tabs = [...document.querySelectorAll('.tab')], pill = document.getElementById('tabpill');
 function movePill(t, animate = true) {
-  const x = t.offsetLeft, w = t.offsetWidth;
-  if (!animate) { pill.style.transform = `translateX(${x}px)`; pill.style.width = w + 'px'; spring(pill, 'x', x, {from: x, apply(){}}); spring(pill, 'w', w, {from: w, apply(){}}); return; }
-  spring(pill, 'x', x, {damping: 0.85, response: 0.35, apply: v => pill.style.transform = `translateX(${v}px)`});
-  spring(pill, 'w', w, {damping: 1, response: 0.35, apply: v => pill.style.width = v + 'px'});
+  const x = t.offsetTop, w = t.offsetHeight; // the rail is vertical: the pill slides up and down
+  if (!animate) { pill.style.transform = `translateY(${x}px)`; pill.style.height = w + 'px'; spring(pill, 'x', x, {from: x, apply(){}}); spring(pill, 'w', w, {from: w, apply(){}}); return; }
+  spring(pill, 'x', x, {damping: 0.85, response: 0.35, apply: v => pill.style.transform = `translateY(${v}px)`});
+  spring(pill, 'w', w, {damping: 1, response: 0.35, apply: v => pill.style.height = v + 'px'});
 }
 tabs.forEach(t => t.addEventListener('click', () => {
   tabs.forEach(x => x.classList.toggle('on', x === t)); movePill(t);
@@ -1833,6 +2060,7 @@ tabs.forEach(t => t.addEventListener('click', () => {
   document.getElementById('view-todo').style.display = tab === 'todo' ? '' : 'none';
   document.getElementById('view-food').style.display = isFood ? '' : 'none';
   document.body.classList.toggle('plain', tab === 'todo');
+  document.body.classList.toggle('onday', isDay); // Day has the hero with its own date, so the top bar hides
   document.getElementById('view-soon').style.display = built ? 'none' : '';
   if (!built) document.getElementById('soonTitle').textContent = t.textContent;
   // day arrows on Day and Food (Food shows the same day); every other page is always today
@@ -1884,34 +2112,48 @@ store.rems ||= [
 ];
 const remDue = r => addMonths(r.last, r.months) <= todayKey();
 const everyTxt = m => m === 1 ? 'Monthly' : m === 12 ? 'Once a year' : `Every ${m} months`;
+// Everything that needs you, in one list: due reminders plus live alerts (air, cycle).
+// Each stays until Done. "Later" hides it until tomorrow (after 4am).
+store.later ||= {}; store.cleared ||= {};
+const AL_ICON = {rem: ['i-cal', 'var(--cyan)'], air: ['i-air', 'var(--amber)'], cycle: ['i-cycle', 'var(--rose)']};
+function alertsNow() {
+  const k = todayKey(), list = [];
+  store.rems.filter(remDue).forEach(r => list.push({id: 'rem-' + r.id, kind: 'rem', title: r.name, sub: `${everyTxt(r.months)} · due now`, rem: r}));
+  AIR.filter(a => a.co2 >= 1000).forEach(a => list.push({id: 'air-' + a.name, kind: 'air', title: `${a.name} CO₂ is high`, sub: `${a.co2.toLocaleString('en')} ppm · open a window for 10 minutes`}));
+  list.push({id: 'cycle-ov', kind: 'cycle', title: 'Ovulation window soon', sub: 'In about 2 days'}); // sample until the cycle data is connected
+  // live alerts that were cleared stay away for the day; reminders come back by their own interval
+  return list.filter(x => !(store.later[x.id] && store.later[x.id] >= k) && !(x.kind !== 'rem' && store.cleared[x.id] === k));
+}
+function paintBadge(n = alertsNow().length) {
+  const b = document.getElementById('aBadge'); b.textContent = n > 9 ? '9+' : n; b.hidden = !n;
+  document.getElementById('aEmpty').classList.toggle('show', !n);
+}
 function renderRems() {
-  const box = document.getElementById('rems');
-  box.querySelectorAll('.rem').forEach(n => n.remove());
-  const due = store.rems.filter(remDue);
-  box.style.display = due.length ? '' : 'none'; // nothing due: the card goes and Routines gets the room
-  due.forEach(r => {
-    const row = document.createElement('button'); row.className = 'rem';
-    row.innerHTML = `<span class="check"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></span><span class="rtext"><div class="remname"></div><div class="remsub">${everyTxt(r.months)}</div></span>`;
-    row.querySelector('.remname').textContent = r.name;
-    let pending = null;
-    row.addEventListener('pointerdown', () => spring(row, 's', 0.97, {damping: 1, response: 0.18, apply: setScale(row)}));
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => row.addEventListener(ev, () => spring(row, 's', 1, {damping: 0.7, response: 0.32, apply: setScale(row)})));
-    row.onclick = () => {
-      if (pending) { clearTimeout(pending); pending = null; row.classList.remove('ticked'); return; } // changed my mind
-      row.classList.add('ticked'); pulse(row.querySelector('.check'));
-      pending = setTimeout(() => {
-        pending = null;
-        const before = r.last; r.last = todayKey(); save();
-        // the row folds away, and the whole card with it if it was the last one
-        const el = box.querySelectorAll('.rem').length === 1 ? box : row, h = el.offsetHeight;
-        el.style.overflow = 'hidden';
-        spring(el, 'h', 0, {from: h, damping: 1, response: 0.38, apply: v => { el.style.height = Math.max(0, v) + 'px'; el.style.opacity = Math.max(0, v / h); },
-          done: () => { el.style.height = el.style.opacity = el.style.overflow = ''; renderRems(); }});
-        say(`${r.name} done`, () => { r.last = before; save(); renderRems(); });
-      }, 520);
+  const box = document.getElementById('rems'); box.innerHTML = '';
+  const items = alertsNow();
+  items.forEach(x => {
+    const row = document.createElement('div'); row.className = 'arow'; row.dataset.id = x.id;
+    const [ic, col] = AL_ICON[x.kind];
+    row.innerHTML = `<div class="nico" style="color:${col}"><svg><use href="#${ic}"/></svg></div><div class="atext"><b></b><span></span>
+      <div class="aacts"><button class="adone press">Done</button><button class="alater press">Later</button></div></div>`;
+    row.querySelector('b').textContent = x.title; row.querySelector('span').textContent = x.sub;
+    const fold = then => {
+      const h = row.offsetHeight; row.style.overflow = 'hidden';
+      spring(row, 'h', 0, {from: h, damping: 1, response: 0.36, apply: v => { row.style.height = Math.max(0, v) + 'px'; row.style.opacity = Math.max(0, v / h); },
+        done: () => { renderRems(); then && then(); }});
+    };
+    row.querySelector('.adone').onclick = () => {
+      const k = todayKey();
+      if (x.rem) { const before = x.rem.last; x.rem.last = k; save(); fold(); say(`${x.title} done`, () => { x.rem.last = before; save(); renderRems(); }); }
+      else { store.cleared[x.id] = k; save(); fold(); say('Cleared', () => { delete store.cleared[x.id]; save(); renderRems(); }); }
+    };
+    row.querySelector('.alater').onclick = () => {
+      store.later[x.id] = todayKey(); save(); fold();
+      say('Back tomorrow', () => { delete store.later[x.id]; save(); renderRems(); });
     };
     box.appendChild(row);
   });
+  paintBadge(items.length);
 }
 
 /* ================= to-do ================= */

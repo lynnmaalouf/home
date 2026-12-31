@@ -414,7 +414,7 @@
    (the chat panel open, a laptop) cuts it off on the right, exactly like Day does.
    Only heights follow the window, so the bottom row is never cut off. */
 #view-food{container-type:size}
-.fd{min-width:1310px;gap:12px}
+.fd{min-width:1254px;gap:12px} /* 1366 minus the left rail (92) and right margin (20) */
 .fd-seg button{height:32px;font-size:13.5px;padding:0 14px}
 .fd-h{font-size:20px;white-space:nowrap}
 .fd-h small{white-space:nowrap}
