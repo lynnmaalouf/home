@@ -9,7 +9,7 @@
 // One device's latest save wins. A device syncing for the first time takes what's already online.
 (function () {
   // 'home-config-v1' = her personal setup (routines, weather place): kept out of the public page, it only ever arrives from here
-  const KEYS = ['home-panel-v1', 'home-config-v1'];
+  const KEYS = ['home-panel-v1', 'home-config-v1', 'home-clean-v1']; // home-clean-v1 = what's been cleaned and when
   const META = 'home-sync-meta';
   let meta = {};
   try { meta = JSON.parse(localStorage.getItem(META) || '{}'); } catch (e) { meta = {}; }
