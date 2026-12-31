@@ -29,7 +29,7 @@
 // Always the newest version: publish.sh writes the publish time here and into version.txt. When the app opens
 // or comes back to the front and version.txt says there's a newer publish, it reloads onto it (once per version).
 (function () {
-  var BUILD = '20261231155717';
+  var BUILD = '20261231160919';
   if (BUILD.indexOf('__') === 0) return; // working copy, not a published one
   if (/[?&](code|error)=/.test(location.search)) return; // just back from Spotify: let spotify.js finish first
   function check() {
@@ -866,8 +866,8 @@ body.onday .top{display:none}
   font-size:11px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 0 0 2px #000}
 .abadge[hidden]{display:none}
 </style>
-<link rel="stylesheet" href="food/food.css?v=20261231155717">
-<link rel="stylesheet" href="cleaning/cleaning.css?v=20261231155717">
+<link rel="stylesheet" href="food/food.css?v=20261231160919">
+<link rel="stylesheet" href="cleaning/cleaning.css?v=20261231160919">
 </head>
 <body class="onday">
 <div class="ambient" aria-hidden="true"><i class="a1"></i><i class="a2"></i></div>
@@ -2126,22 +2126,117 @@ document.getElementById('npNext').onclick = () => skip(1);
 document.getElementById('npPrev').onclick = () => at > 3 ? (at = 0, paintTime()) : skip(-1);
 setInterval(() => {
   const now = performance.now();
-  if (playing) { at += (now - lastTick) / 1000; if (at >= TRACKS[ti].len) skip(1); else paintTime(); }
+  if (playing && !(window.homeSpotify && homeSpotify.connected())) { at += (now - lastTick) / 1000; if (at >= TRACKS[ti].len) skip(1); else paintTime(); }
   lastTick = now;
 }, 500);
 paintTrack(); paintPlay();
 
-// Spotify: not connected → the speaker line becomes a Connect button; connected → it shows Spotify's own speaker
+// ---------- Spotify, live ----------
+// Not connected: the sample above plays and the speaker line is a Connect button.
+// Connected: the card shows what Spotify is really playing, on whichever speaker, and the buttons control it.
+// It asks Spotify every 5 s while the page is on screen (every 20 s when nothing is playing) and moves the
+// bar along smoothly in between. A tap updates the card at once, then checks with Spotify a moment later.
 const npConnect = document.getElementById('npConnect'), npDev = document.getElementById('npDev');
+const npEl = id => document.getElementById(id);
 npConnect.onclick = () => homeSpotify.connect();
-async function paintSpotify() {
-  const on = window.homeSpotify && homeSpotify.connected();
+let live = null;          // {title, artist, art, dur, at, playing, device, id} from Spotify, or {none:true}
+let liveAt = 0, liveTimer = null, lastArt = '';
+const isLive = () => !!(window.homeSpotify && homeSpotify.connected());
+
+function artWash(url) {   // the card's tint from the album art's two main colours
+  const img = new Image(); img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 8;
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0, 8, 8);
+      const d = x.getImageData(0, 0, 8, 8).data, pick = (x0, y0) => { let r = 0, g = 0, b = 0; for (let y = y0; y < y0 + 4; y++) for (let xx = x0; xx < x0 + 4; xx++) { const i = (y * 8 + xx) * 4; r += d[i]; g += d[i + 1]; b += d[i + 2]; } return `rgb(${r >> 4},${g >> 4},${b >> 4})`; };
+      npEl('npWash').style.background = `linear-gradient(120deg, ${pick(0, 0)}, ${pick(4, 4)} 60%, transparent)`;
+    } catch (e) {}
+  };
+  img.src = url;
+}
+function paintLive(dir = 0) {
+  const t = live;
+  if (!t || t.none) {
+    npEl('npArt').innerHTML = `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#26262c"/><path d="M42 34v28a7 7 0 1 1-4-6.3V38l22-5v23a7 7 0 1 1-4-6.3V39z" fill="rgba(255,255,255,.35)"/></svg>`;
+    npEl('npWash').style.background = 'transparent'; lastArt = '';
+    npEl('npTitle').textContent = 'Nothing playing';
+    npEl('npArtist').textContent = '';
+    npEl('npDevName').textContent = 'Press play to start';
+    npEl('npBar').style.width = '0%'; npEl('npAt').textContent = '0:00'; npEl('npLeft').textContent = '-0:00';
+    playing = false; paintPlay(); return;
+  }
+  if (t.art !== lastArt) { lastArt = t.art; npEl('npArt').innerHTML = t.art ? `<img src="${t.art}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">` : coverSvg(TRACKS[0]); if (t.art) artWash(t.art); }
+  npEl('npTitle').textContent = t.title;
+  npEl('npArtist').textContent = t.artist;
+  npEl('npDevName').textContent = t.device || 'Spotify';
+  if (dir) spring(npText, 'x', 0, {from: dir * 16, damping: 1, response: 0.32, apply: v => { npText.style.transform = `translateX(${v}px)`; npText.style.opacity = 1 - Math.abs(v) / 20; }});
+  if (playing !== t.playing) { playing = t.playing; paintPlay(); }
+  paintLiveTime();
+}
+function liveNow() { return live && !live.none ? Math.min(live.dur, live.at + (live.playing ? (performance.now() - liveAt) / 1000 : 0)) : 0; }
+function paintLiveTime() {
+  if (!live || live.none) return;
+  const a = liveNow();
+  npEl('npBar').style.width = (a / live.dur * 100) + '%';
+  npEl('npAt').textContent = fmt(a);
+  npEl('npLeft').textContent = '-' + fmt(Math.max(0, live.dur - a));
+}
+async function pollSpotify() {
+  clearTimeout(liveTimer);
+  if (!isLive()) return;
+  if (!document.hidden) {
+    try {
+      const p = await homeSpotify.api('me/player?additional_types=episode');
+      const it = p && p.item;
+      const before = live && live.id;
+      live = it ? {
+        id: it.id, title: it.name,
+        artist: it.artists ? it.artists.map(a => a.name).join(', ') : (it.show ? it.show.name : ''),
+        art: ((it.album || it).images || []).slice().sort((x, y) => x.width - y.width).find(i => i.width >= 160)?.url || '',
+        dur: it.duration_ms / 1000, at: (p.progress_ms || 0) / 1000, playing: !!p.is_playing, device: p.device && p.device.name,
+      } : {none: true};
+      liveAt = performance.now();
+      paintLive(before && live.id && before !== live.id ? 1 : 0);
+    } catch (e) { if (!isLive()) { paintSpotify(); return; } }
+  }
+  liveTimer = setTimeout(pollSpotify, live && !live.none && live.playing ? 5000 : 20000);
+}
+async function control(method, path, optimistic) {
+  if (optimistic) optimistic();
+  try { await homeSpotify.api(path, {method}); }
+  catch (e) {
+    if (e.status === 404) { // no speaker active: start on the last one Spotify knows
+      try { const d = await homeSpotify.api('me/player/devices'); const dev = d && d.devices && d.devices[0];
+        if (dev) await homeSpotify.api(`me/player/play?device_id=${dev.id}`, {method: 'PUT'}); else say('Open Spotify on a speaker first'); } catch (x) {}
+    } else if (e.status === 403) say('Spotify won’t allow that right now');
+  }
+  setTimeout(pollSpotify, 700);
+}
+// the same three buttons: sample player when not connected, Spotify when connected
+const sampleCtl = {play: document.getElementById('npPlay').onclick, next: document.getElementById('npNext').onclick, prev: document.getElementById('npPrev').onclick};
+document.getElementById('npPlay').onclick = () => {
+  if (!isLive()) return sampleCtl.play();
+  const wasPlaying = live && !live.none && live.playing;
+  control('PUT', wasPlaying ? 'me/player/pause' : 'me/player/play', () => {
+    if (live && !live.none) { live.at = liveNow(); liveAt = performance.now(); live.playing = !wasPlaying; }
+    playing = !wasPlaying; crossfade(document.querySelector('#npPlay svg'), paintPlay);
+  });
+};
+document.getElementById('npNext').onclick = () => isLive() ? control('POST', 'me/player/next') : sampleCtl.next();
+document.getElementById('npPrev').onclick = () => {
+  if (!isLive()) return sampleCtl.prev();
+  if (liveNow() > 3) control('PUT', 'me/player/seek?position_ms=0', () => { live.at = 0; liveAt = performance.now(); paintLiveTime(); });
+  else control('POST', 'me/player/previous');
+};
+setInterval(() => { if (isLive()) paintLiveTime(); }, 500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && isLive()) pollSpotify(); });
+
+function paintSpotify() {
+  const on = isLive();
   npConnect.hidden = on; npDev.hidden = !on;
-  if (!on) return;
-  try {
-    const p = await homeSpotify.api('me/player');
-    document.getElementById('npDevName').textContent = p && p.device ? p.device.name : 'Spotify connected';
-  } catch (e) { document.getElementById('npDevName').textContent = 'Spotify connected'; }
+  if (on) pollSpotify();
+  else { clearTimeout(liveTimer); live = null; lastArt = ''; ti = 0; paintTrack(); playing = true; paintPlay(); }
 }
 // shared/spotify.js loads after this script, so hook up once the page has loaded
 addEventListener('load', () => { if (window.homeSpotify) { homeSpotify.onChange(paintSpotify); homeSpotify.ready.then(paintSpotify); } });
@@ -2857,22 +2952,22 @@ addEventListener('resize', () => movePill(tabs.find(t => t.classList.contains('o
 setInterval(() => { if (viewKey !== todayKey() && diffDays(viewKey, todayKey()) === -1 && !document.querySelector('.todaychip.show')) goDay(0); }, 60000);
 })();
 </script>
-<script src="shared/config.js?v=20261231155717"></script>
-<script src="shared/db.js?v=20261231155717"></script>
-<script src="shared/demo.js?v=20261231155717"></script>
-<script src="shared/sync.js?v=20261231155717"></script>
-<script src="shared/spotify.js?v=20261231155717"></script>
-<script src="food/units.js?v=20261231155717"></script>
-<script src="food/food.js?v=20261231155717"></script>
-<script src="food/quickadd.js?v=20261231155717"></script>
-<script src="food/freezer.js?v=20261231155717"></script>
-<script src="food/recipes.js?v=20261231155717"></script>
-<script src="food/recipe-edit.js?v=20261231155717"></script>
-<script src="food/eaten.js?v=20261231155717"></script>
-<script src="food/pantry.js?v=20261231155717"></script>
-<script src="food/days.js?v=20261231155717"></script>
-<script src="food/settings.js?v=20261231155717"></script>
-<script src="food/analytics.js?v=20261231155717"></script>
-<script src="cleaning/cleaning.js?v=20261231155717"></script>
+<script src="shared/config.js?v=20261231160919"></script>
+<script src="shared/db.js?v=20261231160919"></script>
+<script src="shared/demo.js?v=20261231160919"></script>
+<script src="shared/sync.js?v=20261231160919"></script>
+<script src="shared/spotify.js?v=20261231160919"></script>
+<script src="food/units.js?v=20261231160919"></script>
+<script src="food/food.js?v=20261231160919"></script>
+<script src="food/quickadd.js?v=20261231160919"></script>
+<script src="food/freezer.js?v=20261231160919"></script>
+<script src="food/recipes.js?v=20261231160919"></script>
+<script src="food/recipe-edit.js?v=20261231160919"></script>
+<script src="food/eaten.js?v=20261231160919"></script>
+<script src="food/pantry.js?v=20261231160919"></script>
+<script src="food/days.js?v=20261231160919"></script>
+<script src="food/settings.js?v=20261231160919"></script>
+<script src="food/analytics.js?v=20261231160919"></script>
+<script src="cleaning/cleaning.js?v=20261231160919"></script>
 </body>
 </html>
