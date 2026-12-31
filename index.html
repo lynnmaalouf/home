@@ -29,7 +29,7 @@
 // Always the newest version: publish.sh writes the publish time here and into version.txt. When the app opens
 // or comes back to the front and version.txt says there's a newer publish, it reloads onto it (once per version).
 (function () {
-  var BUILD = '20261231145715';
+  var BUILD = '20261231151604';
   if (BUILD.indexOf('__') === 0) return; // working copy, not a published one
   function check() {
     fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
@@ -862,8 +862,8 @@ body.onday .top{display:none}
   font-size:11px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 0 0 2px #000}
 .abadge[hidden]{display:none}
 </style>
-<link rel="stylesheet" href="food/food.css?v=20261231145715">
-<link rel="stylesheet" href="cleaning/cleaning.css?v=20261231145715">
+<link rel="stylesheet" href="food/food.css?v=20261231151604">
+<link rel="stylesheet" href="cleaning/cleaning.css?v=20261231151604">
 </head>
 <body class="onday">
 <div class="ambient" aria-hidden="true"><i class="a1"></i><i class="a2"></i></div>
@@ -1734,7 +1734,7 @@ function renderWeek() {
   if (wx) {
     const D = wx.daily;
     days = D.time.map((d, i) => ({k: d, c: D.weather_code[i], hi: Math.round(D.temperature_2m_max[i]), lo: Math.round(D.temperature_2m_min[i]),
-      rain: D.precipitation_probability_max[i], wind: Math.round(D.wind_speed_10m_max[i]), dir: D.wind_direction_10m_dominant ? D.wind_direction_10m_dominant[i] : null, uv: Math.round(D.uv_index_max[i]),
+      rain: D.precipitation_probability_max[i], wind: Math.round(D.wind_speed_10m_max[i]), dir: D.wind_direction_10m_dominant ? D.wind_direction_10m_dominant[i] : null, uv: D.uv_index_max[i] == null ? null : Math.round(D.uv_index_max[i]),
       rise: D.sunrise[i].slice(11), set: D.sunset[i].slice(11),
       hours: wx.hourly.time.map((h, j) => ({h, j})).filter(x => x.h.startsWith(d) && +x.h.slice(11, 13) % 3 === 0)
         .map(({h, j}) => ({h: h.slice(11, 13), t: Math.round(wx.hourly.temperature_2m[j]), c: wx.hourly.weather_code[j], night: !wx.hourly.is_day[j], p: wx.hourly.precipitation_probability[j]}))}));
@@ -1755,8 +1755,17 @@ function renderWeek() {
     return `<div class="wd${d.k === viewKey ? ' today' : ''}" data-i="${i}" role="button" tabindex="0" aria-label="${name} weather details"><span class="n">${name}</span><span class="wr"><svg><use href="#${iconFor(d.c)}"/></svg><span class="t">${d.hi}°<span>${d.lo}°</span></span></span></div>`;
   }).join('');
 }
-fetch(`https://api.open-meteo.com/v1/forecast?latitude=${PLACE.lat}&longitude=${PLACE.lon}&current=temperature_2m,weather_code&hourly=temperature_2m,weather_code,precipitation_probability,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant,uv_index_max&timezone=Asia%2FBeirut&forecast_days=7`)
-  .then(r => r.ok ? r.json() : Promise.reject()).then(j => { wx = j; renderWeek(); }).catch(() => {});
+// Temperatures, rain and wind from ECMWF's 25 km model (models=ecmwf_ifs025): its grid takes in the hills
+// above the coast, so it matches how it feels at home better than the default (which ran ~4° warm, 31 Dec 2026).
+// It has no UV, so UV comes from the default model in a second, small request.
+const WX = `https://api.open-meteo.com/v1/forecast?latitude=${PLACE.lat}&longitude=${PLACE.lon}&timezone=Asia%2FBeirut&forecast_days=7`;
+Promise.all([
+  fetch(`${WX}&models=ecmwf_ifs025&current=temperature_2m,weather_code&hourly=temperature_2m,weather_code,precipitation_probability,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant`).then(r => r.ok ? r.json() : Promise.reject()),
+  fetch(`${WX}&daily=uv_index_max`).then(r => r.ok ? r.json() : null).catch(() => null),
+]).then(([j, uv]) => {
+  j.daily.uv_index_max = uv && uv.daily ? uv.daily.uv_index_max : j.daily.time.map(() => null);
+  wx = j; renderWeek();
+}).catch(() => {});
 
 /* ================= home controls (placeholders) ================= */
 const CONTROLS = [
@@ -2828,21 +2837,21 @@ addEventListener('resize', () => movePill(tabs.find(t => t.classList.contains('o
 setInterval(() => { if (viewKey !== todayKey() && diffDays(viewKey, todayKey()) === -1 && !document.querySelector('.todaychip.show')) goDay(0); }, 60000);
 })();
 </script>
-<script src="shared/config.js?v=20261231145715"></script>
-<script src="shared/db.js?v=20261231145715"></script>
-<script src="shared/demo.js?v=20261231145715"></script>
-<script src="shared/sync.js?v=20261231145715"></script>
-<script src="food/units.js?v=20261231145715"></script>
-<script src="food/food.js?v=20261231145715"></script>
-<script src="food/quickadd.js?v=20261231145715"></script>
-<script src="food/freezer.js?v=20261231145715"></script>
-<script src="food/recipes.js?v=20261231145715"></script>
-<script src="food/recipe-edit.js?v=20261231145715"></script>
-<script src="food/eaten.js?v=20261231145715"></script>
-<script src="food/pantry.js?v=20261231145715"></script>
-<script src="food/days.js?v=20261231145715"></script>
-<script src="food/settings.js?v=20261231145715"></script>
-<script src="food/analytics.js?v=20261231145715"></script>
-<script src="cleaning/cleaning.js?v=20261231145715"></script>
+<script src="shared/config.js?v=20261231151604"></script>
+<script src="shared/db.js?v=20261231151604"></script>
+<script src="shared/demo.js?v=20261231151604"></script>
+<script src="shared/sync.js?v=20261231151604"></script>
+<script src="food/units.js?v=20261231151604"></script>
+<script src="food/food.js?v=20261231151604"></script>
+<script src="food/quickadd.js?v=20261231151604"></script>
+<script src="food/freezer.js?v=20261231151604"></script>
+<script src="food/recipes.js?v=20261231151604"></script>
+<script src="food/recipe-edit.js?v=20261231151604"></script>
+<script src="food/eaten.js?v=20261231151604"></script>
+<script src="food/pantry.js?v=20261231151604"></script>
+<script src="food/days.js?v=20261231151604"></script>
+<script src="food/settings.js?v=20261231151604"></script>
+<script src="food/analytics.js?v=20261231151604"></script>
+<script src="cleaning/cleaning.js?v=20261231151604"></script>
 </body>
 </html>
