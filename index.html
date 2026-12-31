@@ -2,10 +2,31 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" id="vp" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<script>
+// The Day page is laid out for the 12.9" iPad (1366 x 1024). On any smaller iPad, or in Safari with its
+// toolbars showing, ask the iPad to lay the page out at that size and zoom it to fit, so nothing overlaps.
+// Phones and computers are left alone. Touch positions stay correct because the iPad does the zooming.
+(function () {
+  var vp = document.getElementById('vp'), last = 0;
+  function fit() {
+    if (Math.min(screen.width, screen.height) < 700 || navigator.maxTouchPoints < 2) return;
+    var ratio = innerWidth / innerHeight, w = Math.ceil(Math.max(1366, 1024 * ratio));
+    if (Math.abs(w - last) < 8) return;
+    last = w;
+    vp.setAttribute('content', 'width=' + w + ', viewport-fit=cover, user-scalable=no');
+  }
+  fit();
+  addEventListener('resize', fit);
+  addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+})();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="Home">
+<link rel="apple-touch-icon" href="img/app-icon-180.png">
+<link rel="icon" type="image/png" href="img/app-icon-512.png">
 <title>Home</title>
 <style>
 :root{
