@@ -29,7 +29,7 @@
 // Always the newest version: publish.sh writes the publish time here and into version.txt. When the app opens
 // or comes back to the front and version.txt says there's a newer publish, it reloads onto it (once per version).
 (function () {
-  var BUILD = '20261231172938';
+  var BUILD = '20270101193048';
   if (BUILD.indexOf('__') === 0) return; // working copy, not a published one
   if (/[?&](code|error)=/.test(location.search)) return; // just back from Spotify: let spotify.js finish first
   function check() {
@@ -872,8 +872,8 @@ body.onday .top{display:none}
   font-size:11px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 0 0 2px #000}
 .abadge[hidden]{display:none}
 </style>
-<link rel="stylesheet" href="food/food.css?v=20261231172938">
-<link rel="stylesheet" href="cleaning/cleaning.css?v=20261231172938">
+<link rel="stylesheet" href="food/food.css?v=20270101193048">
+<link rel="stylesheet" href="cleaning/cleaning.css?v=20270101193048">
 </head>
 <body class="onday">
 <div class="ambient" aria-hidden="true"><i class="a1"></i><i class="a2"></i></div>
@@ -1732,7 +1732,7 @@ function phasesFor(len, bleed) {
   ];
 }
 function cycleInfo(h) {
-  const days = [...new Set(hLines(h && h.periods).map(l => { const t = hTime(l.split('|')[0]); return t ? keyOf(new Date(t)) : null; }).filter(Boolean))].sort();
+  const days = [...new Set(hLines(h && (h.periods || h.period)).map(l => { const t = hTime(l.split('|')[0]); return t ? keyOf(new Date(t)) : null; }).filter(Boolean))].sort();
   if (!days.length) return null;
   const periods = [];
   for (const d of days) { const p = periods[periods.length - 1]; if (p && diffDays(d, p.end) <= 3) p.end = d; else periods.push({start: d, end: d}); }
@@ -3060,22 +3060,22 @@ addEventListener('resize', () => movePill(tabs.find(t => t.classList.contains('o
 setInterval(() => { if (viewKey !== todayKey() && diffDays(viewKey, todayKey()) === -1 && !document.querySelector('.todaychip.show')) goDay(0); }, 60000);
 })();
 </script>
-<script src="shared/config.js?v=20261231172938"></script>
-<script src="shared/db.js?v=20261231172938"></script>
-<script src="shared/demo.js?v=20261231172938"></script>
-<script src="shared/sync.js?v=20261231172938"></script>
-<script src="shared/spotify.js?v=20261231172938"></script>
-<script src="food/units.js?v=20261231172938"></script>
-<script src="food/food.js?v=20261231172938"></script>
-<script src="food/quickadd.js?v=20261231172938"></script>
-<script src="food/freezer.js?v=20261231172938"></script>
-<script src="food/recipes.js?v=20261231172938"></script>
-<script src="food/recipe-edit.js?v=20261231172938"></script>
-<script src="food/eaten.js?v=20261231172938"></script>
-<script src="food/pantry.js?v=20261231172938"></script>
-<script src="food/days.js?v=20261231172938"></script>
-<script src="food/settings.js?v=20261231172938"></script>
-<script src="food/analytics.js?v=20261231172938"></script>
-<script src="cleaning/cleaning.js?v=20261231172938"></script>
+<script src="shared/config.js?v=20270101193048"></script>
+<script src="shared/db.js?v=20270101193048"></script>
+<script src="shared/demo.js?v=20270101193048"></script>
+<script src="shared/sync.js?v=20270101193048"></script>
+<script src="shared/spotify.js?v=20270101193048"></script>
+<script src="food/units.js?v=20270101193048"></script>
+<script src="food/food.js?v=20270101193048"></script>
+<script src="food/quickadd.js?v=20270101193048"></script>
+<script src="food/freezer.js?v=20270101193048"></script>
+<script src="food/recipes.js?v=20270101193048"></script>
+<script src="food/recipe-edit.js?v=20270101193048"></script>
+<script src="food/eaten.js?v=20270101193048"></script>
+<script src="food/pantry.js?v=20270101193048"></script>
+<script src="food/days.js?v=20270101193048"></script>
+<script src="food/settings.js?v=20270101193048"></script>
+<script src="food/analytics.js?v=20270101193048"></script>
+<script src="cleaning/cleaning.js?v=20270101193048"></script>
 </body>
 </html>
